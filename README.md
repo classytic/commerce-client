@@ -207,3 +207,10 @@ composition delegates to feature factories. `npm run format:check`,
 `npm run typecheck`, `npm test` and `npm run build` validate changes. For local
 consumer development, build first and run `npm run dev:sync` from the app; the sync
 script checks dependency identities and copied artifact hashes.
+
+## Promotions
+
+See [promotions.md](./promotions.md) for merchant configuration, server quotes,
+redemption limits and safe checkout retries.
+
+Store-owned email setup and owner alerts: [notification guide](notifications.md).

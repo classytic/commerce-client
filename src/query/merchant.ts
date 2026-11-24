@@ -12,6 +12,7 @@ import type {
   MerchantOrder,
 } from "../merchant/types.js";
 import type { createMerchantContentClient } from "../content/client.js";
+import type { MerchantPromotion, PromotionInput } from "../promotions/types.js";
 import type {
   ContentEntry,
   ContentInput,
@@ -27,6 +28,11 @@ function entity(scope: string, resource: string) {
 /** Optional query factories; Arc Next owns identity partitions, abort signals and mutation invalidation. */
 export function createMerchantQueries(client: MerchantClient, scope: string) {
   return {
+    promotions: createEntityQueries<
+      MerchantPromotion,
+      PromotionInput,
+      PromotionInput
+    >(client.promotions, entity(scope, "promotions")),
     products: createEntityQueries<
       MerchantProduct,
       ProductInput,

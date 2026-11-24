@@ -64,7 +64,9 @@
     "management.md",
     "content.md",
     "skills",
-    "booking.md"
+    "booking.md",
+    "promotions.md",
+    "notifications.md"
   ],
   "scripts": {
     "build": "tsdown",

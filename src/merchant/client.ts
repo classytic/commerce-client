@@ -12,6 +12,7 @@ import { createMerchantCapabilities } from "./capabilities.js";
 import { createMerchantDelivery } from "../delivery/merchant.js";
 import { createMerchantAccess } from "./access.js";
 import { createMerchantMedia } from "../media/merchant.js";
+import { createMerchantPromotions } from "../promotions/merchant.js";
 
 /** Capture one authenticated store; create a new instance when switching stores. */
 export function createMerchantClient(options: MerchantClientOptions) {
@@ -26,6 +27,7 @@ export function createMerchantClient(options: MerchantClientOptions) {
     ...createMerchantAnalytics(orders),
     ...createMerchantSettings(client),
     orders,
+    promotions: createMerchantPromotions(client),
     media: createMerchantMedia(client, options.fetch),
   };
 }

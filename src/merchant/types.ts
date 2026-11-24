@@ -252,3 +252,15 @@ export interface StoreCapabilitiesUpdate {
   mode: StoreMode;
   expectedVersion: number | null;
 }
+export type {
+  PromotionInput,
+  MerchantPromotion,
+  PromotionConfiguration,
+  PromotionAction,
+} from "../promotions/types.js";
+
+export interface StoreNotificationSettings {
+  newOrderEmailEnabled: boolean;
+  recipientEmail: string | null;
+  version: number | null;
+}

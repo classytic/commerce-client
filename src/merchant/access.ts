@@ -8,6 +8,7 @@ import type {
   MerchantApiKey,
   MerchantIntegration,
   NotificationDelivery,
+  StoreNotificationSettings,
 } from "./types.js";
 
 function key(value: string) {
@@ -24,6 +25,7 @@ export function createMerchantAccess(client: ArcClient) {
     "notifications/delivery-log",
     config,
   );
+  const preferences = new BaseApi("stores/notifications", config);
   return {
     integrations: {
       catalog: (signal?: AbortSignal) =>
@@ -61,7 +63,24 @@ export function createMerchantAccess(client: ArcClient) {
           `${integrations.baseUrl}/${key(id)}`,
         ),
     },
-    notifications: { list: deliveries.getAll.bind(deliveries) },
+    notifications: {
+      list: deliveries.getAll.bind(deliveries),
+      settings: (signal?: AbortSignal) =>
+        preferences.invokeRoute<StoreNotificationSettings>({
+          path: "/current",
+          options: { signal },
+        }),
+      updateSettings: (
+        data: Omit<StoreNotificationSettings, "version"> & {
+          expectedVersion: number | null;
+        },
+      ) =>
+        preferences.invokeRoute<StoreNotificationSettings>({
+          method: "PATCH",
+          path: "/current",
+          data,
+        }),
+    },
     apiKeys: {
       options: (signal?: AbortSignal) =>
         apiKeys.invokeRoute<ApiKeyOptions>({
