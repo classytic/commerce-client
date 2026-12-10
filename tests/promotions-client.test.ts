@@ -32,13 +32,15 @@ it("captures promotion tenant identity, sends stable keys and edit versions, and
   await client.promotions.update({ id, data, version: 3 });
   await client.promotions.configuration(id);
   await client.promotions.transition(id, "activate");
+  await client.planUsage.current();
   expect(
     requests.map((row) => [new URL(row.url).pathname, row.init.method]),
   ).toEqual([
-    ["/api/v1/promotions", "POST"],
-    [`/api/v1/promotions/${id}`, "PATCH"],
-    [`/api/v1/promotions/${id}/configuration`, "GET"],
-    [`/api/v1/promotions/${id}/action`, "POST"],
+    ["/api/v1/discount-codes", "POST"],
+    [`/api/v1/discount-codes/${id}`, "PATCH"],
+    [`/api/v1/discount-codes/${id}/configuration`, "GET"],
+    [`/api/v1/discount-codes/${id}/action`, "POST"],
+    ["/api/v1/plan-usage/", "GET"],
   ]);
   expect(new Headers(requests[0]!.init.headers).get("idempotency-key")).toBe(
     "promotion-create-attempt-1",

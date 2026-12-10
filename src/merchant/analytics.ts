@@ -5,6 +5,47 @@ import type {
   MerchantOrder,
 } from "./types.js";
 
+/** The server's sales rows (`@spinekit/order` aggregations): integer minor units, sales excluding VAT. */
+interface KpiRow {
+  orderCount: number;
+  salesGross: number;
+  salesTax: number;
+  salesNet: number;
+  refundedNet: number;
+  netAfterRefunds: number;
+  avgOrderNet: number | null;
+  uniqueCustomers: number;
+  pendingOrders: number;
+  pendingNet: number;
+  fulfilledOrders: number;
+  fulfilledNet: number;
+  canceledOrders: number;
+  canceledGross: number;
+}
+interface StatusRow {
+  status: string;
+  orderCount: number;
+  salesGross: number;
+  salesNet: number;
+}
+
+const EMPTY: MerchantOverview["summary"] = {
+  orderCount: 0,
+  salesGross: 0,
+  salesTax: 0,
+  salesNet: 0,
+  refundedNet: 0,
+  netAfterRefunds: 0,
+  averageOrderNet: 0,
+  uniqueCustomers: 0,
+  pendingOrders: 0,
+  pendingNet: 0,
+  fulfilledOrders: 0,
+  fulfilledNet: 0,
+  canceledOrders: 0,
+  canceledGross: 0,
+};
+
 export function createMerchantAnalytics(orders: BaseApi<MerchantOrder>) {
   return {
     analytics: {
@@ -23,46 +64,34 @@ export function createMerchantAnalytics(orders: BaseApi<MerchantOrder>) {
           throw new Error(
             "Choose a valid analytics window of at most 92 days.",
           );
-        const result = await orders.invokeRoute<{
-          rows: Array<{ status: string; count: number; revenue: number }>;
-        }>({
-          method: "GET",
-          path: "/aggregations/revenueByStatus",
-          params: {
-            "createdAt[gte]": from.toISOString(),
-            "createdAt[lt]": to.toISOString(),
-          },
-          options,
-        });
-        const statuses = result.rows.map(({ status, count, revenue }) => ({
-          status,
-          count,
-          orderValue: revenue,
-        }));
-        const summary = {
-          totalOrders: 0,
-          totalOrderValue: 0,
-          fulfilledOrders: 0,
-          fulfilledOrderValue: 0,
-          canceledOrders: 0,
-          canceledOrderValue: 0,
-          averageOrderValue: 0,
+        const params = {
+          "placedAt[gte]": from.toISOString(),
+          "placedAt[lt]": to.toISOString(),
         };
-        for (const row of statuses) {
-          summary.totalOrders += row.count;
-          summary.totalOrderValue += row.orderValue;
-          if (row.status === "fulfilled" || row.status === "completed") {
-            summary.fulfilledOrders += row.count;
-            summary.fulfilledOrderValue += row.orderValue;
-          }
-          if (row.status === "canceled") {
-            summary.canceledOrders += row.count;
-            summary.canceledOrderValue += row.orderValue;
-          }
-        }
-        summary.averageOrderValue = summary.totalOrders
-          ? Math.round(summary.totalOrderValue / summary.totalOrders)
-          : 0;
+        const [kpi, byStatus] = await Promise.all([
+          orders.invokeRoute<{ rows: KpiRow[] }>({ method: "GET", path: "/aggregations/kpiSummary", params, options }),
+          orders.invokeRoute<{ rows: StatusRow[] }>({ method: "GET", path: "/aggregations/revenueByStatus", params, options }),
+        ]);
+        const row = kpi.rows[0];
+        const summary: MerchantOverview["summary"] = row
+          ? {
+              orderCount: row.orderCount,
+              salesGross: row.salesGross,
+              salesTax: row.salesTax,
+              salesNet: row.salesNet,
+              refundedNet: row.refundedNet,
+              netAfterRefunds: row.netAfterRefunds,
+              averageOrderNet: row.avgOrderNet === null ? 0 : Math.round(row.avgOrderNet),
+              uniqueCustomers: row.uniqueCustomers,
+              pendingOrders: row.pendingOrders,
+              pendingNet: row.pendingNet,
+              fulfilledOrders: row.fulfilledOrders,
+              fulfilledNet: row.fulfilledNet,
+              canceledOrders: row.canceledOrders,
+              canceledGross: row.canceledGross,
+            }
+          : EMPTY;
+        const statuses = byStatus.rows.map(({ status, orderCount, salesGross, salesNet }) => ({ status, orderCount, salesGross, salesNet }));
         return { summary, statuses };
       },
     },

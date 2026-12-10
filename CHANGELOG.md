@@ -2,4 +2,24 @@
 
 ## Unreleased
 
+## 0.6.0 — 2026-12-10
+
+- Peers and dev pins raised to the latest published.
+
+- `createStorefrontClient(...).shopInfo()` reads `GET /storefront/:store/shop-info` (`StorefrontShopInfo`: receipt and contact details from `storefront.profile`). Needs the store server mounting `@spinekit/platform/storefront-profile-resource`.
+
+- ⚠ `promotions` targets `/discount-codes` (the `@spinekit/promo/discount-codes` default prefix), not `/promotions`; new `planUsage.current(signal?)` reads `GET /plan-usage` (`PlanUsage[]`, one row per plan meter, `@spinekit/core/access/quota-usage`). Needs the store server on those prefixes. Consumers: read the `orders` meter from `planUsage.current()` instead of `orders` `GET /plan/usage`.
+
+- `BookingSlots` slots carry `price` (minor units): a time-priced service varies by slot. Send the chosen slot's `price.amount` as `expectedPriceMinor`, not the service price. Needs `@spinekit/reservation` with slot prices on `/slots`.
+
+- ⚠ Delivery is a region tree, not Bangladesh districts: `DeliveryRegion { code, label, parent }`; `DeliveryRules.zones[].regions` (codes) replaces `districts`; storefront `deliveryRegions(parent?)` (`GET /delivery/regions`, `{ requiresRegion, data }`) replaces `deliveryDistricts` / `deliveryAreas`; management `delivery.regions(parent?, signal?)` replaces `delivery.districts`; `DeliveryDistrict` / `DeliveryArea` removed. New `./bd`: `BD_DELIVERY_COUNTRY`, `bdAreaRegion`, `bdAreaIdOf`. Needs `@spinekit/platform` with `./storefront-delivery-resource`. Consumers: read regions by code and label.
+- ⚠ The order wire's destination is a region code: `DeliveryQuoteInput.region` and `GuestCheckoutInput.shippingAddress.region` (string) replace `areaId`. Needs `@spinekit/order` with `region` and the store's `deliveryRegions`. Consumers: send `region: region.code` (BD, from a bd-areas area id: `bdAreaRegion(id)`).
+- `./management` exports `uploadToStorage(target, body, { fetch?, filename?, signal? })` and `StorageUploadTarget`: a presigned target is PUT with its headers; a `method: 'POST'` target (Cloudinary) is a multipart form with every signed `fields` entry before the file under `fileField` (default `file`); any other method throws before sending. `media.upload` / `media.uploadImage` use it, so Cloudinary deployments upload. Consumers: none to change.
+
+- `./shopper-login` `createShopperLogin({ authUrl, clientId, redirectUri, storage, scopes?, fetch?, crypto?, now? })`: shopper sign-in by OAuth 2.1 code + PKCE (S256, state, Web Crypto, no secret): `startLogin({ returnTo? })` returns the authorize URL, `handleCallback(url)` exchanges the code once, `accessToken()` refreshes before expiry (one refresh shared by concurrent callers), `refresh()`, `getCustomer()` (pairwise `sub`), `logout()` revokes the refresh token; tokens live only in the caller's `storage`; failures are `ShopperLoginError` with a closed `code`. `checkout(..., { shopperToken })` and `quoteDelivery(..., { shopperToken })` send `X-Shopper-Token`. Consumers: none to change.
+
+- ⚠ `analytics.overview` reads the server's sales figures (`kpiSummary` and `revenueByStatus` over `placedAt`, `@spinekit/order` >=0.20) and re-derives nothing: `summary` is `{ orderCount, salesGross, salesTax, salesNet, refundedNet, netAfterRefunds, averageOrderNet, uniqueCustomers, pendingOrders, pendingNet, fulfilledOrders, fulfilledNet, canceledOrders, canceledGross }` with `salesNet` EXCLUDING VAT; `statuses[]` is `{ status, orderCount, salesGross, salesNet }`. Consumers: read the new fields; `totalOrderValue` and `averageOrderValue` are gone.
+
+- Align dependencies with current Arc Next and domain packages; use `products.deleteVariant({ id, sku })` for stock-guarded removal, since product updates retire omitted variants.
+
 - Add merchant notification settings reads and versioned updates, separate from email sender connections.

@@ -214,18 +214,31 @@ export interface AnalyticsWindow {
   from: string;
   to: string;
 }
-/** Order values include delivery charges and are independent of payment collection. */
+/**
+ * The server's sales figures, integer minor units: `salesNet` EXCLUDES VAT, `salesGross` is what the
+ * goods were charged (VAT included), `salesTax` the VAT; delivery is outside all three. A sale is
+ * every order but a draft or a canceled one; refunds are their own figure.
+ */
 export interface MerchantOverview {
   summary: {
-    totalOrders: number;
-    totalOrderValue: number;
+    orderCount: number;
+    salesGross: number;
+    salesTax: number;
+    salesNet: number;
+    refundedNet: number;
+    netAfterRefunds: number;
+    /** `salesNet / orderCount`, rounded. */
+    averageOrderNet: number;
+    uniqueCustomers: number;
+    pendingOrders: number;
+    pendingNet: number;
     fulfilledOrders: number;
-    fulfilledOrderValue: number;
+    fulfilledNet: number;
     canceledOrders: number;
-    canceledOrderValue: number;
-    averageOrderValue: number;
+    /** What the canceled orders would have charged; not a sale. */
+    canceledGross: number;
   };
-  statuses: Array<{ status: string; count: number; orderValue: number }>;
+  statuses: Array<{ status: string; orderCount: number; salesGross: number; salesNet: number }>;
 }
 
 export interface ProductStock {

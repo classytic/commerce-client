@@ -120,6 +120,9 @@ describe("isolated storefront client", () => {
       /idempotencyKey/,
     );
     expect(fetch).toHaveBeenCalledTimes(2);
+    for (const [, init] of fetch.mock.calls) expect(new Headers(init.headers).has("x-shopper-token")).toBe(false);
+    await client.checkout(body, { idempotencyKey: key, shopperToken: "shopper-access" });
+    expect(new Headers(fetch.mock.calls[2]![1].headers).get("x-shopper-token")).toBe("shopper-access");
   });
 
   it("keeps order access in its header with no-store caching", async () => {

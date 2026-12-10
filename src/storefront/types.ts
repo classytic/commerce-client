@@ -111,6 +111,17 @@ export interface StorefrontProfile {
   deliveryChargeMinor: number;
 }
 
+/** A store's receipt and contact details (`storefront.profile`); its public directory page is the directory's. */
+export interface StorefrontShopInfo {
+  name: string;
+  logoUrl: string;
+  phone: string;
+  email: string;
+  address: string;
+  about: string;
+  socialLinks: Array<{ label: string; url: string }>;
+}
+
 export interface GuestCheckoutInput {
   /** Code only; discount amounts are server-owned. */
   promoCode?: string;
@@ -123,7 +134,8 @@ export interface GuestCheckoutInput {
     quantity: number;
   }>;
   customer: { name: string; phone: string; email?: string };
-  shippingAddress: Address & { areaId?: number };
+  /** `region`: the destination's region code, as quoted. */
+  shippingAddress: Address & { region?: string };
 }
 
 export interface StorefrontOrder {
@@ -137,7 +149,7 @@ export interface StorefrontOrder {
     delivered: number;
     returned: number;
   };
-  paymentTerm?: "prepaid" | "collect_on_delivery";
+  paymentTerm?: "prepaid" | "collect_on_delivery" | "on_account";
   /** Recorded captures/refunds only. No provider credentials or transaction references. */
   paymentState?: {
     chargeStatus: "none" | "partial" | "full" | "overcharged";
@@ -169,4 +181,11 @@ export interface StorefrontRequestOptions {
 export interface GuestCheckoutOptions extends StorefrontRequestOptions {
   /** Create once per checkout attempt; preserve across retries and lost responses. */
   idempotencyKey: string;
+  /** A signed-in shopper's access token (`shopper-login` `accessToken()`): the order is placed as their store party. */
+  shopperToken?: string;
+}
+
+/** A delivery quote for a signed-in shopper prices what their checkout will. */
+export interface StorefrontQuoteOptions extends StorefrontRequestOptions {
+  shopperToken?: string;
 }

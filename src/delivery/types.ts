@@ -1,6 +1,7 @@
 export interface DeliveryRules {
   mode: "flat" | "zones";
-  zones: Array<{ name: string; chargeMinor: number; districts: string[] }>;
+  /** Each zone names region codes; a destination takes the zone naming its nearest region. */
+  zones: Array<{ name: string; chargeMinor: number; regions: string[] }>;
   freeOverMinor: number | null;
 }
 export interface DeliverySettings {
@@ -13,16 +14,11 @@ export interface DeliverySettingsUpdate {
   deliveryRules: DeliveryRules;
   expectedVersion: number | null;
 }
-export interface DeliveryDistrict {
-  id: string;
-  name: string;
-  divisionId: string;
-  divisionName: string;
-}
-export interface DeliveryArea {
-  id: number;
-  name: string;
-  districtName: string;
+/** A place the store delivers to: an open code, its label, the region it sits in (`null` = top level). */
+export interface DeliveryRegion {
+  code: string;
+  label: string;
+  parent: string | null;
 }
 export interface DeliveryQuoteInput {
   promoCode?: string;
@@ -32,7 +28,8 @@ export interface DeliveryQuoteInput {
     customSizing?: import("../storefront/types.js").CustomSizingInput;
     quantity: number;
   }>;
-  areaId?: number;
+  /** The destination's region code from `deliveryRegions(parent?)` (BD: `bdAreaRegion` from `./bd` for a bd-areas area id). */
+  region?: string;
   country?: string;
 }
 export interface DeliveryQuote {

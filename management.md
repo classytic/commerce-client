@@ -18,7 +18,10 @@ does the same for a merchant content client. Arc Next owns query keys, tenant
 partitions, abort forwarding and CRUD mutation invalidation. Create the client per
 authenticated store and use a non-secret session ID as its cache scope. Clear
 private caches on sign-out; never share a server QueryClient across requests.
-Custom actions and stock counts still require their explicit idempotency keys.
+Money and stock commands require explicit idempotency keys.
+Use `merchant.products.deleteVariant({ id, sku })` to remove a variant;
+product updates retire omitted variants. Deletion refuses available or allocated
+stock and needs no idempotency key. Refresh the product list after success.
 The ordinary SDK entry points do not import TanStack Query or React at runtime.
 
 Import `createMerchantClient` from `@classytic/commerce-client/management`.
@@ -27,10 +30,13 @@ none of this authenticated surface.
 
 Notification delivery records expose `channels` alongside their status. A provider
 accepting a message is recorded as sent; it is not evidence that the receiver read
-it. Store email connections use `service: 'email'`, `provider: 'managed-email'` and
-`credentials: { recipientEmail }` when that provider is advertised by the API's
-integration catalog. The platform owns SMTP credentials. Do not request an email
-password from the store owner or assume the provider is enabled in every host.
+it. Email senders are store-owned integrations:
+read `integrations.catalog()` for the enabled email providers and their credential
+schemas, then connect the selected sender. Configure the receiving address and
+order-alert preference separately through `notifications.settings()` and
+`.updateSettings({ newOrderEmailEnabled, recipientEmail, expectedVersion })`.
+Do not assume the platform pays for or supplies a sending provider. The receiving
+address does not grant permission to send customer emails.
 
 ```ts
 import { createMerchantClient } from '@classytic/commerce-client/management';
@@ -82,16 +88,17 @@ secret on your server: it is shown once, cannot be read later and should never b
 placed in query caches or browser storage. These mutations have no automatic
 retry; refresh the key list after an uncertain outcome before retrying.
 
-`analytics.overview({ from, to }, { signal })` reads one store-scoped order
-aggregation. Supply ISO timestamps for an inclusive start and exclusive end,
-at most 92 days apart. Read the configured currency through `settings.get()`.
-Amounts are integer minor units; the rounded average uses the same unit.
+`analytics.overview({ from, to }, { signal })` reads the store's sales from two
+server aggregations (`kpiSummary`, `revenueByStatus`) over `placedAt`. Supply ISO
+timestamps for an inclusive start and exclusive end, at most 92 days apart. Read
+the configured currency through `settings.get()`. Amounts are integer minor units.
 
-The summary reports order count/value, fulfilled count/value, canceled
-count/value and average order value, alongside the individual status rows.
-Total order value includes every status and delivery charges. Fulfilled combines
-`fulfilled` and `completed`: shipment can fulfill an order before delivery.
-Refunded remains a separate status. These metrics do not measure received cash
+`salesNet` is the sales EXCLUDING VAT, `salesGross` what the goods were charged
+(VAT included) and `salesTax` the VAT; delivery is outside all three. A sale is
+every order but a draft or a canceled one (pending and refunded orders are sales);
+refunds are `refundedNet`, and `netAfterRefunds = salesNet - refundedNet`. The
+pending, fulfilled (`fulfilled` and `completed`) and canceled splits are the
+server's, never re-derived here. These metrics do not measure received cash
 or prove delivery. Order-read permission is required, including `read:orders`
 for API keys; organization IDs in query parameters cannot widen the store scope.
 
@@ -204,7 +211,7 @@ to })`, `.create(input, { idempotencyKey })`, `.read({ id, accessToken })`, and
 `.cancel({ id, accessToken }, { idempotencyKey })`. Import DTOs from
 `@classytic/commerce-client/booking-types`. Preserve both input and key after an
 uncertain result; cancellation uses its own key. No dashboard token is needed.
-These routes are currently available only in the local Brihot booking pilot.
+Check store capabilities before presenting booking management or checkout.
 
 
 ### Custom sizing

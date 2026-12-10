@@ -9,7 +9,7 @@ import type {
 
 export function createMerchantPromotions(client: ArcClient) {
   const api = createCrudApi<MerchantPromotion, PromotionInput, PromotionInput>(
-    "promotions",
+    "discount-codes",
     {
       client,
       basePath: "",

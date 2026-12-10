@@ -34,13 +34,15 @@ export interface BookingSlots {
     resourceRef: string;
     resourceName?: string;
     timezone: string;
-    slots: Array<{ startsAt: string; endsAt: string; remaining?: number }>;
+    /** `price` is what booking that slot costs: a time-priced service varies by slot. Send it as `expectedPriceMinor`. */
+    slots: Array<{ startsAt: string; endsAt: string; remaining?: number; price: { amount: number; currency: string } }>;
   }>;
 }
 export interface BookingInput {
   serviceId: string;
   resourceRef: string;
   startsAt: string;
+  /** The chosen slot's `price.amount` from `slots()`; a different amount refuses (`booking.price_changed`). */
   expectedPriceMinor: number;
   customer: { name: string; phone: string; email?: string };
 }

@@ -33,13 +33,13 @@ a stale-write refusal. Archive to retire a promotion while retaining its orders.
 
 ```ts
 const quote = await store.quoteDelivery({
-  lines, country: 'BD', areaId, promoCode: 'WELCOME10',
+  lines, country: 'BD', region, promoCode: 'WELCOME10',
 });
 if (!quote.quoteToken || !quote.promotion?.appliedCodes.includes('WELCOME10')) {
   throw new Error('This promotion is not available for the current cart.');
 }
 // Render quote.promotion.rejectedCodes and quote.discountMinor/grandTotalMinor.
-// Keep selection, country, area and code unchanged between this quote and order.
+// Keep selection, country, region and code unchanged between this quote and order.
 await store.checkout({
   lines, customer, shippingAddress,
   promoCode: 'WELCOME10', quoteToken: quote.quoteToken,

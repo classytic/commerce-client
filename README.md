@@ -102,8 +102,10 @@ categories, media, order commands, store settings, Telegram connections,
 notification delivery history and API keys. The root entry remains isolated for
 public storefronts.
 
-Delivery quotes accept `country` alongside `lines` and `areaId`. Send the destination
-country when known so the preview applies the same country restriction as checkout.
+Delivery quotes accept `country` alongside `lines` and `region` (the code of a region from
+`deliveryRegions(parent?)`); the checkout's `shippingAddress.region` must be the quoted one. Send
+the destination country when known so the preview applies the same country restriction as
+checkout. A country's region codes: its subpath (`@classytic/commerce-client/bd`).
 
 `/category-tree` exports framework-independent `categoryNavigation` and
 `categoryChoices` helpers. Public categories include `parent`, `parentPath`,

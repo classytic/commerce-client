@@ -1,7 +1,7 @@
 import type { ArcClient } from "@classytic/arc-next/client";
 import { BaseApi } from "@classytic/arc-next/api";
 import type {
-  DeliveryDistrict,
+  DeliveryRegion,
   DeliverySettings,
   DeliverySettingsUpdate,
 } from "./types.js";
@@ -26,10 +26,12 @@ export function createMerchantDelivery(client: ArcClient) {
           path: "/current",
           data,
         }),
-      async districts(signal?: AbortSignal) {
-        const result = await api.invokeRoute<{ data: DeliveryDistrict[] }>({
+      /** Regions under `parent` (omitted = the top level) that zones name. */
+      async regions(parent?: string, signal?: AbortSignal) {
+        const result = await api.invokeRoute<{ data: DeliveryRegion[] }>({
           method: "GET",
-          path: "/districts",
+          path: "/regions",
+          ...(parent === undefined ? {} : { params: { parent } }),
           options: { signal },
         });
         return result.data;

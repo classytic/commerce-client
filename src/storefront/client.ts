@@ -1,6 +1,5 @@
 import type {
-  DeliveryArea,
-  DeliveryDistrict,
+  DeliveryRegion,
   DeliveryQuote,
   DeliveryQuoteInput,
 } from "../delivery/types.js";
@@ -20,8 +19,13 @@ import type {
   StorefrontProductPage,
   StorefrontProductQuery,
   StorefrontProfile,
+  StorefrontShopInfo,
+  StorefrontQuoteOptions,
   StorefrontRequestOptions,
 } from "./types.js";
+
+/** The header a signed-in shopper's token travels in; the platform `Authorization` stays unused. */
+export const SHOPPER_TOKEN_HEADER = "X-Shopper-Token";
 
 import {
   createStorefrontTransport,
@@ -49,6 +53,13 @@ export function createStorefrontClient(options: StorefrontClientOptions) {
       profiles.invokeRoute<StorefrontProfile>({
         method: "GET",
         path: `/${segment(store)}`,
+        options: request,
+      }),
+    /** Contact and receipt details; a 404 for a store that is not active. */
+    shopInfo: (request: StorefrontRequestOptions = {}) =>
+      catalog.invokeRoute<StorefrontShopInfo>({
+        method: "GET",
+        path: "/shop-info",
         options: request,
       }),
     products: (
@@ -91,28 +102,29 @@ export function createStorefrontClient(options: StorefrontClientOptions) {
       });
       return result.data;
     },
-    deliveryDistricts: (request: StorefrontRequestOptions = {}) =>
-      catalog.invokeRoute<{ requiresArea: boolean; data: DeliveryDistrict[] }>({
+    /** Regions under `parent` (omitted = the top level); `requiresRegion` = a quote needs one. */
+    deliveryRegions: (parent?: string, request: StorefrontRequestOptions = {}) =>
+      catalog.invokeRoute<{ requiresRegion: boolean; data: DeliveryRegion[] }>({
         method: "GET",
-        path: "/delivery/districts",
-        options: { cache: "no-store", ...request },
-      }),
-    deliveryAreas: (district: string, request: StorefrontRequestOptions = {}) =>
-      catalog.invokeRoute<{ data: DeliveryArea[] }>({
-        method: "GET",
-        path: "/delivery/areas",
-        params: { district },
+        path: "/delivery/regions",
+        ...(parent === undefined ? {} : { params: { parent } }),
         options: { cache: "no-store", ...request },
       }),
     quoteDelivery: (
       input: DeliveryQuoteInput,
-      request: StorefrontRequestOptions = {},
+      request: StorefrontQuoteOptions = {},
     ) =>
       catalog.invokeRoute<DeliveryQuote>({
         method: "POST",
         path: "/orders/quote",
         data: input,
-        options: { signal: request.signal, cache: "no-store" },
+        options: {
+          signal: request.signal,
+          cache: "no-store",
+          ...(request.shopperToken
+            ? { headerOptions: { [SHOPPER_TOKEN_HEADER]: request.shopperToken } }
+            : {}),
+        },
       }),
     checkout: (input: GuestCheckoutInput, request: GuestCheckoutOptions) => {
       if (!request?.idempotencyKey?.trim())
@@ -124,7 +136,12 @@ export function createStorefrontClient(options: StorefrontClientOptions) {
         options: {
           signal: request.signal,
           cache: "no-store",
-          headerOptions: { "Idempotency-Key": request.idempotencyKey },
+          headerOptions: {
+            "Idempotency-Key": request.idempotencyKey,
+            ...(request.shopperToken
+              ? { [SHOPPER_TOKEN_HEADER]: request.shopperToken }
+              : {}),
+          },
         },
       });
     },

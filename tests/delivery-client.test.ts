@@ -15,7 +15,7 @@ describe("delivery client contracts", () => {
       Response.json({
         subtotalMinor: 25000,
         deliveryChargeMinor: 6000,
-        currency: "BDT",
+        currency: "EUR",
       }),
     );
     const client = createStorefrontClient({
@@ -31,19 +31,22 @@ describe("delivery client contracts", () => {
           quantity: 1,
         },
       ],
-      areaId: 1,
-      country: "BD",
+      region: "north-7",
+      country: "ZZ",
     };
     const quoted = await client.quoteDelivery(input);
     expect(quoted.deliveryChargeMinor).toBe(6000);
-    await client.deliveryDistricts();
-    await client.deliveryAreas("Dhaka");
+    await client.deliveryRegions();
+    await client.deliveryRegions("north");
     expect(fetch.mock.calls[0]?.[0]).toBe(
       "https://api.test/api/v1/storefront/alpha-store/orders/quote",
     );
     expect(JSON.parse(String(fetch.mock.calls[0]?.[1].body))).toEqual(input);
+    expect(fetch.mock.calls[1]?.[0]).toBe(
+      "https://api.test/api/v1/storefront/alpha-store/delivery/regions",
+    );
     expect(fetch.mock.calls[2]?.[0]).toContain(
-      "/delivery/areas?district=Dhaka",
+      "/delivery/regions?parent=north",
     );
     for (const [, init] of fetch.mock.calls) {
       expect(new Headers(init.headers).has("authorization")).toBe(false);
@@ -90,16 +93,9 @@ describe("delivery client contracts", () => {
     ).toBe("same-checkout-key-001");
   });
   it("captures merchant scope and sends one versioned delivery update", async () => {
-    const districts = [
-      {
-        id: "dhaka",
-        name: "Dhaka",
-        divisionId: "dhaka",
-        divisionName: "Dhaka",
-      },
-    ];
+    const regions = [{ code: "north", label: "North", parent: null }];
     const fetch = vi.fn(async (_url: string, _init: RequestInit) =>
-      Response.json({ data: districts }),
+      Response.json({ data: regions }),
     );
     const options = {
       apiUrl: "https://api.test/api/v1",
@@ -110,13 +106,13 @@ describe("delivery client contracts", () => {
     const client = createMerchantClient(options);
     options.token = "another";
     options.organizationId = "store-b";
-    expect(await client.delivery.districts()).toEqual(districts);
+    expect(await client.delivery.regions()).toEqual(regions);
     const update: DeliverySettingsUpdate = {
       expectedVersion: 2,
       deliveryChargeMinor: 12000,
       deliveryRules: {
         mode: "zones",
-        zones: [{ name: "Local", chargeMinor: 6000, districts: ["Dhaka"] }],
+        zones: [{ name: "Local", chargeMinor: 6000, regions: ["north"] }],
         freeOverMinor: 40000,
       },
     };

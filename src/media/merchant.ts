@@ -3,12 +3,11 @@ import type { ArcClient, ArcClientConfig } from "@classytic/arc-next/client";
 import type { MediaTransformPolicy } from "@classytic/media-transform/policy";
 import type { CompressImageSetResult } from "@classytic/media-transform/image/compressImageSet";
 import type { MerchantMedia } from "../merchant/types.js";
+import {
+  uploadToStorage,
+  type StorageUploadTarget as UploadTarget,
+} from "./storage-upload.js";
 
-interface UploadTarget {
-  key: string;
-  uploadUrl: string;
-  headers?: Record<string, string>;
-}
 type StartWrite =
   | { kind: "dedup"; media: MerchantMedia }
   | {
@@ -27,18 +26,11 @@ export function createMerchantMedia(
     basePath: "",
     cache: "no-store",
   });
-  async function put(target: UploadTarget, blob: Blob) {
-    const headers = new Headers(target.headers);
-    if (!headers.has("content-type")) headers.set("content-type", blob.type);
-    const response = await (fetcher ?? fetch)(target.uploadUrl, {
-      method: "PUT",
-      credentials: "omit",
-      headers,
-      signal: AbortSignal.timeout(60_000),
-      body: blob,
+  const put = (target: UploadTarget, blob: Blob, filename?: string) =>
+    uploadToStorage(target, blob, {
+      ...(fetcher ? { fetch: fetcher } : {}),
+      ...(filename ? { filename } : {}),
     });
-    if (!response.ok) throw new Error("Image upload failed. Please retry.");
-  }
   async function upload(
     file: File,
     folder: "products" | "categories" | "collections" | "content",
@@ -80,7 +72,9 @@ export function createMerchantMedia(
     });
     await put(started.upload, file);
     await Promise.all(
-      targets.map(({ derivative, target }) => put(target, derivative.blob)),
+      targets.map(({ derivative, target }) =>
+        put(target, derivative.blob, `${derivative.name}-${file.name}`),
+      ),
     );
     const hints = processed
       ? (

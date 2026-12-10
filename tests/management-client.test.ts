@@ -182,17 +182,17 @@ it("uses store-bound notification and key routes without automatic retries or pe
   expect(fetch).toHaveBeenCalledTimes(12);
 });
 
-it("summarizes status order values without claiming delivered or collected payments", async () => {
-  const fetch = vi.fn(async (_url: string, _init: RequestInit) =>
-    Response.json({
-      rows: [
-        { status: "pending", count: 2, revenue: 2500 },
-        { status: "fulfilled", count: 1, revenue: 2000 },
-        { status: "completed", count: 1, revenue: 1500 },
-        { status: "canceled", count: 1, revenue: 500 },
-        { status: "refunded", count: 1, revenue: 700 },
-      ],
-    }),
+it("reads the server's sales figures (excluding VAT) and status rows, re-deriving nothing", async () => {
+  const kpi = {
+    orderCount: 5, salesGross: 6900, salesTax: 900, salesNet: 6000, refundedNet: 500, netAfterRefunds: 5500, avgOrderNet: 1200.4,
+    uniqueCustomers: 3, pendingOrders: 2, pendingNet: 2000, fulfilledOrders: 2, fulfilledNet: 3000, canceledOrders: 1, canceledGross: 575,
+  };
+  const statuses = [
+    { status: "pending", orderCount: 2, salesGross: 2300, salesNet: 2000 },
+    { status: "canceled", orderCount: 1, salesGross: 575, salesNet: 500 },
+  ];
+  const fetch = vi.fn(async (url: string, _init: RequestInit) =>
+    Response.json({ rows: new URL(url).pathname.endsWith("/kpiSummary") ? [kpi] : statuses }),
   );
   const client = createMerchantClient({
     apiUrl: "https://api.test/api/v1",
@@ -206,30 +206,19 @@ it("summarizes status order values without claiming delivered or collected payme
     { signal: controller.signal },
   );
   expect(result.summary).toEqual({
-    totalOrders: 6,
-    totalOrderValue: 7200,
-    fulfilledOrders: 2,
-    fulfilledOrderValue: 3500,
-    canceledOrders: 1,
-    canceledOrderValue: 500,
-    averageOrderValue: 1200,
+    orderCount: 5, salesGross: 6900, salesTax: 900, salesNet: 6000, refundedNet: 500, netAfterRefunds: 5500, averageOrderNet: 1200,
+    uniqueCustomers: 3, pendingOrders: 2, pendingNet: 2000, fulfilledOrders: 2, fulfilledNet: 3000, canceledOrders: 1, canceledGross: 575,
   });
-  expect(result.statuses.find((row) => row.status === "refunded")).toEqual({
-    status: "refunded",
-    count: 1,
-    orderValue: 700,
-  });
-  expect(fetch).toHaveBeenCalledTimes(1);
-  const [url, init] = fetch.mock.calls[0]!;
-  const parsed = new URL(url);
-  expect(parsed.pathname).toBe("/api/v1/orders/aggregations/revenueByStatus");
-  expect(parsed.searchParams.get("createdAt[gte]")).toBe(
-    "2026-09-30T18:00:00.000Z",
-  );
-  expect(parsed.searchParams.get("createdAt[lt]")).toBe(
-    "2026-10-18T18:00:00.000Z",
-  );
-  expect(new Headers(init.headers).get("x-organization-id")).toBe("store-a");
+  expect(result.statuses).toEqual(statuses);
+  expect(fetch).toHaveBeenCalledTimes(2);
+  for (const [url, init] of fetch.mock.calls) {
+    const parsed = new URL(url);
+    expect(["/api/v1/orders/aggregations/kpiSummary", "/api/v1/orders/aggregations/revenueByStatus"]).toContain(parsed.pathname);
+    expect(parsed.searchParams.get("placedAt[gte]")).toBe("2026-09-30T18:00:00.000Z");
+    expect(parsed.searchParams.get("placedAt[lt]")).toBe("2026-10-18T18:00:00.000Z");
+    expect(parsed.searchParams.has("createdAt[gte]")).toBe(false);
+    expect(new Headers(init.headers).get("x-organization-id")).toBe("store-a");
+  }
   await expect(
     client.analytics.overview({ from: "invalid", to: "2026-10-19T00:00:00Z" }),
   ).rejects.toThrow(/valid analytics window/);
@@ -239,14 +228,14 @@ it("summarizes status order values without claiming delivered or collected payme
       to: "2026-10-19T00:00:00Z",
     }),
   ).rejects.toThrow(/at most 92 days/);
-  expect(fetch).toHaveBeenCalledTimes(1);
-  fetch.mockResolvedValueOnce(Response.json({ rows: [] }));
+  expect(fetch).toHaveBeenCalledTimes(2);
+  fetch.mockImplementation(async () => Response.json({ rows: [] }));
   const empty = await client.analytics.overview({
     from: "2026-10-01T00:00:00Z",
     to: "2026-10-19T00:00:00Z",
   });
-  expect(empty.summary.totalOrders).toBe(0);
-  expect(empty.summary.averageOrderValue).toBe(0);
+  expect(empty.summary.orderCount).toBe(0);
+  expect(empty.summary.averageOrderNet).toBe(0);
   expect(empty.statuses).toEqual([]);
 });
 
