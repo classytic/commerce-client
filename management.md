@@ -205,7 +205,7 @@ Brihot currently enables Products only. A mode change affects new operations,
 not historical order access, cancellation or completed checkout replay.
 
 
-Guest salon/appointment example: `verticals/commerce-platform/examples/salon`.
+Guest salon/appointment example: `brihot-store/examples/salon`.
 Public methods are `storefront.bookings.services()`, `.slots({ serviceId, from,
 to })`, `.create(input, { idempotencyKey })`, `.read({ id, accessToken })`, and
 `.cancel({ id, accessToken }, { idempotencyKey })`. Import DTOs from

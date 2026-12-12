@@ -53,7 +53,7 @@ per appointment and payment at the venue. Completing a visit does not record a
 payment. Deposits, online payment collection and rescheduling are outside this
 interface. The reservation engine remains reusable for broader hosts.
 
-See the salon example under `verticals/commerce-platform/examples/salon` in the
+See the salon example under `brihot-store/examples/salon` in the
 commerce repository for a Fluid slot-picker storefront.
 
 Managed resource edits use Arc ETags: pass `version: resource.__v` to

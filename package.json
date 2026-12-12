@@ -1,6 +1,6 @@
 {
   "name": "@classytic/commerce-client",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Typed storefront and merchant clients for the Classytic Commerce API",
   "type": "module",
   "sideEffects": false,
@@ -80,29 +80,38 @@
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "prepublishOnly": "npm run typecheck && npm test && npm run build",
+    "prepublishOnly": "pnpm run typecheck && pnpm test && pnpm run build && pnpm run typecheck:dist && pnpm run lint:package",
     "push": "classytic-push",
-    "release:tag": "node -e \"require('child_process').execSync('npm run push -- v'+require('./package.json').version,{stdio:'inherit'})\"",
-    "release": "npm run push -- main && npm run release:tag && npm publish",
+    "release:tag": "node -e \"require('child_process').execSync('pnpm run push -- v'+require('./package.json').version,{stdio:'inherit'})\"",
+    "release": "pnpm run push -- main && pnpm run release:tag && pnpm publish",
     "format": "prettier --write src tests tsdown.config.ts",
-    "format:check": "prettier --check src tests tsdown.config.ts"
+    "format:check": "prettier --check src tests tsdown.config.ts",
+    "changeset": "changeset",
+    "lint:package": "publint --strict --pack pnpm && pnpm pack --out node_modules/.cache/lint-package.tgz && attw node_modules/.cache/lint-package.tgz --profile esm-only",
+    "lint:dependencies": "knip && knip --production",
+    "typecheck:dist": "node tests/dist-check/run.mjs"
   },
   "dependencies": {
-    "@classytic/arc-next": ">=0.23.0",
-    "@classytic/media-transform": ">=0.3.0"
+    "@classytic/arc-next": "catalog:peer",
+    "@classytic/media-transform": "catalog:peer"
   },
   "devDependencies": {
-    "@classytic/dev-tools": ">=0.2.1",
-    "@types/node": "^26.6.11",
-    "esbuild": "^0.28.2",
-    "publint": "^0.3.25",
-    "tsdown": "^0.23.8",
-    "typescript": "^7.0.2",
-    "vitest": "^5.1.2",
-    "@classytic/primitives": ">=0.41.0",
-    "@tanstack/react-query": "^5.108.4",
-    "react": "^19.3.1",
-    "prettier": "^3.10.1"
+    "@arethetypeswrong/cli": "catalog:",
+    "@changesets/cli": "catalog:",
+    "@classytic/dev-tools": "catalog:fleet",
+    "@classytic/primitives": "catalog:fleet",
+    "@classytic/repo-core": "catalog:fleet",
+    "@tanstack/react-query": "catalog:",
+    "@types/node": "catalog:",
+    "esbuild": "catalog:",
+    "knip": "catalog:",
+    "prettier": "catalog:",
+    "publint": "catalog:",
+    "react": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
   },
   "publishConfig": {
     "access": "public"
@@ -117,9 +126,10 @@
   },
   "homepage": "https://github.com/classytic/commerce-client#readme",
   "peerDependencies": {
-    "@classytic/primitives": ">=0.41.0",
-    "@tanstack/react-query": ">=5.102.0",
-    "react": ">=19.0.0"
+    "@classytic/primitives": "catalog:peer",
+    "@classytic/repo-core": "catalog:peer",
+    "@tanstack/react-query": "catalog:peer",
+    "react": "catalog:peer"
   },
   "engines": {
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
@@ -131,5 +141,6 @@
     "react": {
       "optional": true
     }
-  }
+  },
+  "packageManager": "pnpm@12.28.0"
 }

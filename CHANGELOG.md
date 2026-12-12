@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.6.1 — 2026-12-13
+
+- 0.6.1: ranges from the fleet catalog, always >=floor (peers react >=19.3.1, @classytic/repo-core >=0.41.0; dependencies @classytic/arc-next >=0.25.0). Built with tsdown 0.23 and TypeScript 7 (declarations keep their docblocks), tested on vitest 5; installs with pnpm; release notes come from changesets. Peer `@classytic/repo-core` declared (its types appear in the published declarations). Consumers: meet the raised peer floors.
+
 ## 0.6.0 — 2026-12-10
 
 - Peers and dev pins raised to the latest published.
