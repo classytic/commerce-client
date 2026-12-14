@@ -1,6 +1,6 @@
 {
   "name": "@classytic/commerce-client",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "description": "Typed storefront and merchant clients for the Classytic Commerce API",
   "type": "module",
   "sideEffects": false,
@@ -93,7 +93,8 @@
   },
   "dependencies": {
     "@classytic/arc-next": "catalog:peer",
-    "@classytic/media-transform": "catalog:peer"
+    "@classytic/media-transform": "catalog:peer",
+    "@classytic/validation": "catalog:peer"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "catalog:",
@@ -111,7 +112,8 @@
     "tsdown": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "zod": "catalog:"
   },
   "publishConfig": {
     "access": "public"
@@ -129,7 +131,8 @@
     "@classytic/primitives": "catalog:peer",
     "@classytic/repo-core": "catalog:peer",
     "@tanstack/react-query": "catalog:peer",
-    "react": "catalog:peer"
+    "react": "catalog:peer",
+    "zod": "catalog:peer"
   },
   "engines": {
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0"

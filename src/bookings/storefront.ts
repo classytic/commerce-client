@@ -1,5 +1,10 @@
 import type { BaseApi } from "@classytic/arc-next/api";
 import type {
+  BookingGuestCancel,
+  BookingGuestReschedule,
+  PublicBooking,
+} from "@classytic/validation/booking";
+import type {
   BookingAccess,
   BookingCommandOptions,
   BookingInput,
@@ -7,7 +12,6 @@ import type {
   BookingServiceListOptions,
   BookingSlotQuery,
   BookingSlots,
-  StorefrontBooking,
 } from "./types.js";
 
 /** Guest booking operations use the isolated storefront client, never merchant credentials. */
@@ -56,7 +60,7 @@ export function createStorefrontBookings(api: BaseApi) {
         options: { ...options, cache: "no-store" },
       }),
     create: (input: BookingInput, options: BookingCommandOptions) =>
-      api.request<StorefrontBooking>("POST", root, {
+      api.request<PublicBooking>("POST", root, {
         data: input,
         options: {
           cache: "no-store",
@@ -65,16 +69,38 @@ export function createStorefrontBookings(api: BaseApi) {
         },
       }),
     read: (value: BookingAccess, options: { signal?: AbortSignal } = {}) =>
-      api.request<StorefrontBooking>("GET", access(value), {
+      api.request<PublicBooking>("GET", access(value), {
         options: {
           ...options,
           cache: "no-store",
           headerOptions: { "x-order-access": value.accessToken },
         },
       }),
-    cancel: (value: BookingAccess, options: BookingCommandOptions) =>
-      api.request<StorefrontBooking>("POST", `${access(value)}/cancel`, {
-        data: {},
+    /** Cancel at the revision the guest's page showed (`booking.revision`); a booking changed since answers 409 `booking.changed`. */
+    cancel: (
+      value: BookingAccess,
+      input: BookingGuestCancel,
+      options: BookingCommandOptions,
+    ) =>
+      api.request<PublicBooking>("POST", `${access(value)}/cancel`, {
+        data: input,
+        options: {
+          cache: "no-store",
+          signal: options.signal,
+          headerOptions: {
+            "x-order-access": value.accessToken,
+            "Idempotency-Key": key(options),
+          },
+        },
+      }),
+    /** Move the booking to another start on the same resource at the quoted price (`slots()`'s `price.amount`). */
+    reschedule: (
+      value: BookingAccess,
+      input: BookingGuestReschedule,
+      options: BookingCommandOptions,
+    ) =>
+      api.request<PublicBooking>("POST", `${access(value)}/reschedule`, {
+        data: input,
         options: {
           cache: "no-store",
           signal: options.signal,

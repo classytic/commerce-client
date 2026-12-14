@@ -241,6 +241,9 @@ catalogs:
     typescript:
       specifier: 7.0.2
       version: 7.0.2
+    zod:
+      specifier: 4.6.7
+      version: 4.6.7
   fleet:
     '@classytic/dev-tools':
       specifier: 0.2.1
@@ -252,9 +255,12 @@ catalogs:
     '@classytic/media-transform':
       specifier: '>=0.3.0'
       version: 0.3.0
+    '@classytic/validation':
+      specifier: '>=0.7.0'
+      version: 0.7.0
 
 overrides:
-  '@classytic/arc': 2.58.1
+  '@classytic/arc': 2.59.0
   '@classytic/mongokit': 3.51.0
   '@classytic/primitives': 0.42.0
   '@classytic/repo-core': 0.41.0
@@ -291,6 +297,9 @@ importers:
       '@classytic/media-transform':
         specifier: catalog:peer
         version: 0.3.0(react@19.3.1)
+      '@classytic/validation':
+        specifier: catalog:peer
+        version: 0.7.0(@classytic/primitives@0.42.0)(zod@4.6.7)
     devDependencies:
       '@arethetypeswrong/cli':
         specifier: 'catalog:'
@@ -340,6 +349,9 @@ importers:
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.11)(vite@8.4.2)
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
 
 packages:
 
@@ -481,6 +493,12 @@ packages:
     peerDependenciesMeta:
       fast-check:
         optional: true
+
+  '@classytic/validation@0.7.0':
+    resolution: {integrity: sha512-GPhBn2dCe3V2awoqZ3qu2WCXbWx78AbZck81GakRXw8FZvTKrPrKo9UwDdOME84Gf3Z9+jyel/lZZyyZvhxDIQ==}
+    peerDependencies:
+      '@classytic/primitives': 0.42.0
+      zod: '>=4.6.7'
 
   '@colors/colors@1.5.0':
     resolution: {integrity: sha512-ooWCrlZP11i8GImSjTHYHLkvFDP48nS4+204nGb1RiX/WXYHmJA2III9/e2DWVabCESdW7hBAEzHRqUn9OUVvQ==}
@@ -2076,6 +2094,11 @@ snapshots:
   '@classytic/primitives@0.42.0': {}
 
   '@classytic/repo-core@0.41.0': {}
+
+  '@classytic/validation@0.7.0(@classytic/primitives@0.42.0)(zod@4.6.7)':
+    dependencies:
+      '@classytic/primitives': 0.42.0
+      zod: 4.6.7
 
   '@colors/colors@1.5.0':
     optional: true

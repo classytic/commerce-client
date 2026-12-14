@@ -39,9 +39,11 @@ it("isolates booking reads and commands from global merchant credentials", async
     accessToken: "guest-booking-token",
   };
   await c.bookings.read(access);
-  await c.bookings.cancel(access, {
-    idempotencyKey: "stable-booking-cancel-001",
-  });
+  await c.bookings.cancel(
+    access,
+    { expectedRevision: 3 },
+    { idempotencyKey: "stable-booking-cancel-001" },
+  );
   expect(fetch.mock.calls[0]?.[0]).toBe(
     "https://api.test/api/v1/storefront/salon-a/bookings/services",
   );
@@ -54,7 +56,9 @@ it("isolates booking reads and commands from global merchant credentials", async
   expect(
     new Headers(fetch.mock.calls[3]?.[1].headers).get("x-order-access"),
   ).toBe(access.accessToken);
-  expect(JSON.parse(String(fetch.mock.calls[4]?.[1].body))).toEqual({});
+  expect(JSON.parse(String(fetch.mock.calls[4]?.[1].body))).toEqual({
+    expectedRevision: 3,
+  });
   for (const [, init] of fetch.mock.calls) {
     expect(init.credentials).toBe("omit");
     expect(init.cache).toBe("no-store");
@@ -70,9 +74,9 @@ it("requires stable booking keys and validates guest booking access before fetch
     fetch,
   });
   const access = { id: "507f1f77bcf86cd799439012", accessToken: "token" };
-  expect(() => c.bookings.cancel(access, { idempotencyKey: "" })).toThrow(
-    "idempotencyKey",
-  );
+  expect(() =>
+    c.bookings.cancel(access, { expectedRevision: 3 }, { idempotencyKey: "" }),
+  ).toThrow("idempotencyKey");
   expect(() => c.bookings.read({ ...access, id: ".." })).toThrow(
     "Booking access",
   );
@@ -85,6 +89,7 @@ it("requires stable booking keys and validates guest booking access before fetch
 it("preserves service pagination metadata and sends only explicit page parameters", async () => {
   const page = {
     method: "offset",
+    horizonDays: 3,
     data: [],
     page: 2,
     limit: 10,
@@ -100,7 +105,9 @@ it("preserves service pagination metadata and sends only explicit page parameter
     store: "salon-a",
     fetch,
   });
-  expect(await c.bookings.servicesPage({ page: 2, limit: 10 })).toEqual(page);
+  const listed = await c.bookings.servicesPage({ page: 2, limit: 10 });
+  expect(listed).toEqual(page);
+  expect(listed.horizonDays).toBe(3);
   const url = new URL(fetch.mock.calls[0]![0]);
   expect(url.searchParams.get("page")).toBe("2");
   expect(url.searchParams.get("limit")).toBe("10");

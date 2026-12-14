@@ -1,4 +1,9 @@
 import type { BaseApi } from "@classytic/arc-next/api";
+import {
+  salesByStaffQuerySchema,
+  type SalesByStaffAnswer,
+  type SalesByStaffQuery,
+} from "@classytic/validation/attribution";
 import type {
   AnalyticsWindow,
   MerchantOverview,
@@ -69,8 +74,18 @@ export function createMerchantAnalytics(orders: BaseApi<MerchantOrder>) {
           "placedAt[lt]": to.toISOString(),
         };
         const [kpi, byStatus] = await Promise.all([
-          orders.invokeRoute<{ rows: KpiRow[] }>({ method: "GET", path: "/aggregations/kpiSummary", params, options }),
-          orders.invokeRoute<{ rows: StatusRow[] }>({ method: "GET", path: "/aggregations/revenueByStatus", params, options }),
+          orders.invokeRoute<{ rows: KpiRow[] }>({
+            method: "GET",
+            path: "/aggregations/kpiSummary",
+            params,
+            options,
+          }),
+          orders.invokeRoute<{ rows: StatusRow[] }>({
+            method: "GET",
+            path: "/aggregations/revenueByStatus",
+            params,
+            options,
+          }),
         ]);
         const row = kpi.rows[0];
         const summary: MerchantOverview["summary"] = row
@@ -81,7 +96,8 @@ export function createMerchantAnalytics(orders: BaseApi<MerchantOrder>) {
               salesNet: row.salesNet,
               refundedNet: row.refundedNet,
               netAfterRefunds: row.netAfterRefunds,
-              averageOrderNet: row.avgOrderNet === null ? 0 : Math.round(row.avgOrderNet),
+              averageOrderNet:
+                row.avgOrderNet === null ? 0 : Math.round(row.avgOrderNet),
               uniqueCustomers: row.uniqueCustomers,
               pendingOrders: row.pendingOrders,
               pendingNet: row.pendingNet,
@@ -91,8 +107,28 @@ export function createMerchantAnalytics(orders: BaseApi<MerchantOrder>) {
               canceledGross: row.canceledGross,
             }
           : EMPTY;
-        const statuses = byStatus.rows.map(({ status, orderCount, salesGross, salesNet }) => ({ status, orderCount, salesGross, salesNet }));
+        const statuses = byStatus.rows.map(
+          ({ status, orderCount, salesGross, salesNet }) => ({
+            status,
+            orderCount,
+            salesGross,
+            salesNet,
+          }),
+        );
         return { summary, statuses };
+      },
+      /** Sales excluding VAT credited to each sales-team member and the services each performed; the `memberRef: null` row is what no team claims. A window the server refuses (inverted, over 92 days) is refused here first. */
+      async salesByStaff(
+        query: SalesByStaffQuery,
+        options: { signal?: AbortSignal } = {},
+      ): Promise<SalesByStaffAnswer> {
+        const params = salesByStaffQuerySchema.parse(query);
+        return orders.invokeRoute<SalesByStaffAnswer>({
+          method: "GET",
+          path: "/aggregations/salesByStaff",
+          params: { ...params },
+          options,
+        });
       },
     },
   };

@@ -13,7 +13,9 @@ const services = await store.bookings.services();
 const slots = await store.bookings.slots({ serviceId, from, to });
 const booking = await store.bookings.create(input, { idempotencyKey: attemptKey });
 await store.bookings.read(booking);
-await store.bookings.cancel(booking, { idempotencyKey: cancellationKey });
+await store.bookings.cancel(booking, { expectedRevision: booking.revision }, { idempotencyKey: cancellationKey });
+// Same resource, another start, at the slot's quoted price; refused when the host mounts no reschedule.
+await store.bookings.reschedule(booking, { startsAt, expectedPriceMinor, expectedRevision: booking.revision }, { idempotencyKey: moveKey });
 ```
 
 `services()` returns one page's items (default 20). Pass `page` and `limit` (1–100),
@@ -41,6 +43,12 @@ await manager.resources.setSchedule(resourceId, {
 const bookings = await manager.bookings.getAll({ params: { page: 1, limit: 20 } });
 // Offer only operations included in a row's permittedActions.
 await manager.bookings.action(bookingId, 'check_in', operationKey);
+// The desk: priced slots, the day board, and keyed book / reschedule / collect.
+const grid = await manager.bookings.slots({ start, end, productRef: serviceId });
+const board = await manager.bookings.day({ date: '2026-12-16' });
+const booked = await manager.bookings.book({ selections: [selection], customer, payment: { mode: 'pay_at_venue' } }, bookKey);
+await manager.bookings.reschedule(bookingId, { startsAt, endsAt, expectedPriceMinor }, moveKey);
+await manager.bookings.collect(bookingId, { amountMinor, method: 'cash' }, collectKey);
 ```
 
 Each manager captures one organization and token; recreate it when switching
@@ -50,8 +58,9 @@ stores. Services are catalog products with `productType: 'service'`,
 units. Prices, duration and staff eligibility are validated again by the API.
 The initial Brihot UI supports one customer per exclusive resource, one service
 per appointment and payment at the venue. Completing a visit does not record a
-payment. Deposits, online payment collection and rescheduling are outside this
-interface. The reservation engine remains reusable for broader hosts.
+payment unless the desk calls `collect`. Online payment collection is outside this
+interface. Every write takes its idempotency key: keep one per intent and re-send it on retry; the
+client mints none. The reservation engine remains reusable for broader hosts.
 
 See the salon example under `brihot-store/examples/salon` in the
 commerce repository for a Fluid slot-picker storefront.

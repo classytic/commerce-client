@@ -25,6 +25,7 @@ it("scopes merchant service, schedule and lifecycle requests to the captured sto
     "booking-one",
     "cancel",
     "stable-booking-operation",
+    { expectedRevision: 2 },
   );
   expect(fetch.mock.calls).toHaveLength(3);
   expect(new URL(fetch.mock.calls[0]![0]).searchParams.get("page")).toBe("2");
@@ -35,6 +36,7 @@ it("scopes merchant service, schedule and lifecycle requests to the captured sto
   });
   expect(JSON.parse(String(fetch.mock.calls[2]![1].body))).toEqual({
     action: "cancel",
+    expectedRevision: 2,
   });
   expect(
     new Headers(fetch.mock.calls[2]![1].headers).get("idempotency-key"),
@@ -57,7 +59,7 @@ it("rejects a missing operation key before sending a booking mutation", () => {
     organizationId: "salon-one",
     fetch,
   });
-  expect(() => client.bookings.action("one", "cancel", "")).toThrow(
+  expect(() => client.bookings.action("one", "cancel", "", { expectedRevision: 2 })).toThrow(
     "idempotency",
   );
   expect(fetch).not.toHaveBeenCalled();

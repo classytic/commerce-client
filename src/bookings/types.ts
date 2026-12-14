@@ -10,6 +10,8 @@ export interface BookingService {
     | { mode: "deposit"; deposit: { amount: number; currency: string } };
 }
 export interface BookingServicePage {
+  /** Rolling booking window in days, supplied by hosts with booking settings. */
+  horizonDays?: number;
   data: BookingService[];
   page: number;
   limit: number;
@@ -35,7 +37,12 @@ export interface BookingSlots {
     resourceName?: string;
     timezone: string;
     /** `price` is what booking that slot costs: a time-priced service varies by slot. Send it as `expectedPriceMinor`. */
-    slots: Array<{ startsAt: string; endsAt: string; remaining?: number; price: { amount: number; currency: string } }>;
+    slots: Array<{
+      startsAt: string;
+      endsAt: string;
+      remaining?: number;
+      price: { amount: number; currency: string };
+    }>;
   }>;
 }
 export interface BookingInput {
@@ -46,27 +53,11 @@ export interface BookingInput {
   expectedPriceMinor: number;
   customer: { name: string; phone: string; email?: string };
 }
-export interface StorefrontBooking {
-  id: string;
-  reservationNumber: string;
-  orderNumber?: string;
-  status:
-    | "pending"
-    | "confirmed"
-    | "checked_in"
-    | "checked_out"
-    | "canceled"
-    | "no_show"
-    | "expired";
-  serviceId: string;
-  serviceName: string;
-  resourceRef: string;
-  startsAt: string;
-  endsAt: string;
-  price: { amount: number; currency: string };
-  payment: "pay_at_venue";
-  accessToken: string;
-}
+/** A guest's booking as the public routes answer it (create, read, cancel, reschedule), and its states. */
+export type {
+  BookingStatus,
+  PublicBooking,
+} from "@classytic/validation/booking";
 export interface BookingAccess {
   id: string;
   accessToken: string;

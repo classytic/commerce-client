@@ -4,7 +4,23 @@ import {
   type MerchantClientOptions,
 } from "../transport/merchant.js";
 import type { ProductInput } from "../merchant/types.js";
-import type { StorefrontBooking } from "./types.js";
+import type {
+  Booked,
+  BookingCancel,
+  BookingCollect,
+  BookingCollected,
+  BookingDay,
+  BookingDayQuery,
+  BookingReschedule,
+  BookingReservation,
+  BookingServices,
+  BookingServicesQuery,
+  BookingSlotGrid,
+  BookingStatus,
+  BookingSlotsQuery,
+  BookingStaffAction,
+  StaffBooking,
+} from "@classytic/validation/booking";
 
 export interface ServiceInput extends Omit<
   ProductInput,
@@ -48,7 +64,9 @@ export type BookingOperation = "check_in" | "check_out" | "no_show" | "cancel";
 export interface MerchantBooking {
   _id: string;
   reservationNumber: string;
-  status: StorefrontBooking["status"];
+  status: BookingStatus;
+  /** The booking's revision; a staff verb sends it back as `expectedRevision`. */
+  revision: NonNullable<BookingReservation["revision"]>;
   guestName?: string;
   metadata?: {
     serviceName?: string;
@@ -62,6 +80,25 @@ export interface MerchantBooking {
   }>;
   /** Only display operations supplied by the server; absent means read-only. */
   permittedActions?: BookingOperation[];
+}
+
+/** What `collect` answers: the booking, and what the collect left on its order. */
+export type MerchantBookingCollected = BookingReservation & {
+  collected: BookingCollected;
+};
+
+/** A booking write's key: the caller's, kept for its retries; the client mints none. */
+function commandKey(idempotencyKey: string) {
+  if (
+    !idempotencyKey ||
+    idempotencyKey.length < 16 ||
+    idempotencyKey.length > 200 ||
+    idempotencyKey !== idempotencyKey.trim()
+  )
+    throw new Error(
+      "Preserve a booking operation idempotency key for retries.",
+    );
+  return { headerOptions: { "Idempotency-Key": idempotencyKey } };
 }
 
 function resourceId(value: string) {
@@ -100,27 +137,76 @@ export function createMerchantBookingsClient(options: MerchantClientOptions) {
         }),
     }),
     bookings: Object.assign(bookings, {
+      /** A staff verb with the revision the person saw (`row.revision`); a booking changed since answers 409 `booking.changed`. */
       action: (
         id: string,
         action: BookingOperation,
         idempotencyKey: string,
-      ) => {
-        if (
-          !idempotencyKey ||
-          idempotencyKey.length < 16 ||
-          idempotencyKey.length > 200 ||
-          idempotencyKey !== idempotencyKey.trim()
-        )
-          throw new Error(
-            "Preserve a booking operation idempotency key for retries.",
-          );
-        return bookings.invokeRoute<MerchantBooking>({
+        body: BookingStaffAction,
+      ) =>
+        bookings.invokeRoute<MerchantBooking>({
           method: "POST",
           path: `/${resourceId(id)}/action`,
-          data: { action },
-          options: { headerOptions: { "Idempotency-Key": idempotencyKey } },
-        });
-      },
+          data: { action, ...body },
+          options: commandKey(idempotencyKey),
+        }),
+      /** Cancel with the staff's reason; `action(id, "cancel", key)` cancels without one. */
+      cancel: (id: string, body: BookingCancel, idempotencyKey: string) =>
+        bookings.invokeRoute<MerchantBooking>({
+          method: "POST",
+          path: `/${resourceId(id)}/action`,
+          data: { action: "cancel", ...body },
+          options: commandKey(idempotencyKey),
+        }),
+      /** Free slots in a range; each slot priced when `productRef` names a service. */
+      slots: (query: BookingSlotsQuery) =>
+        bookings.invokeRoute<BookingSlotGrid>({
+          method: "GET",
+          path: "/slots",
+          params: { ...query },
+        }),
+      /** The branch's bookable services, each with its booking block (mode, resources, payment); a page of at most 100. */
+      services: (query: BookingServicesQuery = {}) =>
+        bookings.invokeRoute<BookingServices>({
+          method: "GET",
+          path: "/services",
+          params: { ...query },
+        }),
+      /** One business day's resources, opening hours and bookings. */
+      day: (query: BookingDayQuery) =>
+        bookings.invokeRoute<BookingDay>({
+          method: "GET",
+          path: "/day",
+          params: { ...query },
+        }),
+      /** Book for a customer; a replay of `idempotencyKey` answers the same booking. */
+      book: (body: StaffBooking, idempotencyKey: string) =>
+        bookings.invokeRoute<Booked>({
+          method: "POST",
+          path: "/book",
+          data: body,
+          options: commandKey(idempotencyKey),
+        }),
+      /** Move a confirmed booking; a different server price is refused (409 `booking.price_changed`). */
+      reschedule: (
+        id: string,
+        body: BookingReschedule,
+        idempotencyKey: string,
+      ) =>
+        bookings.invokeRoute<BookingReservation>({
+          method: "POST",
+          path: `/${resourceId(id)}/action`,
+          data: { action: "reschedule", ...body },
+          options: commandKey(idempotencyKey),
+        }),
+      /** Take money against the booking's order. */
+      collect: (id: string, body: BookingCollect, idempotencyKey: string) =>
+        bookings.invokeRoute<MerchantBookingCollected>({
+          method: "POST",
+          path: `/${resourceId(id)}/action`,
+          data: { action: "collect", ...body },
+          options: commandKey(idempotencyKey),
+        }),
     }),
   };
 }
