@@ -6,10 +6,9 @@ compose those resources, as Classytic Commerce does; the ERP's older checkout en
 a different contract.
 
 Install with `npm install @classytic/commerce-client`.
-The client shares the app’s `@classytic/primitives >=0.35.0` peer for Money types.
-
-Use Arc Next 0.22 or later and Node `^22.22.2 || ^24.15.0 || >=26`. This entry uses its server-safe client/API subpaths;
-it imports no React hooks, Next.js APIs, merchant credentials or server kernels.
+Use the peer versions in the package manifest and Node `^22.22.2 || ^24.15.0 || >=26`.
+The signed-in client requires Arc Next's `./auth-oauth` entry (planned minimum `0.28.0`).
+The storefront client imports no React hooks, Next.js APIs, merchant credentials or server kernels.
 
 ```ts
 import { createStorefrontClient } from '@classytic/commerce-client';
@@ -94,6 +93,46 @@ are outside this public client.
 case-insensitively, inside the selected store’s published catalog. Search terms
 are limited to 100 characters. Pagination preserves the same search/category
 filters; `next: null` marks the final page.
+
+## Signed-in storefronts
+
+Register an HTTPS return address without a query or fragment in **Store settings → Storefront sign-in**. Copy the public client ID. The merchant site needs no client secret, administrator session or API key. Use the Store API's auth mount for orders. A central identity provider has separate scopes.
+
+```ts
+import { createShopperClient } from "@classytic/commerce-client/shopper-login";
+
+const shop = createShopperClient({
+  apiUrl: "https://api.example/api/v1",
+  store: "my-store",
+  auth: {
+    authUrl: "https://api.example/api/auth",
+    clientId: publicClientId,
+    redirectUri: "https://shop.example/account/callback",
+    storage: sessionStorage,
+  },
+});
+
+async function signIn() {
+  const { url } = await shop.auth.startLogin({ returnTo: "/account/orders" });
+  location.assign(url);
+}
+
+async function finishSignIn() {
+  const url = location.href;
+  history.replaceState(null, "", location.pathname);
+  const { returnTo } = await shop.auth.handleCallback(url);
+  location.replace(returnTo ?? "/");
+}
+
+async function orderHistory() {
+  const { data, hasNext } = await shop.myOrders({ page: 1 });
+  return { data, hasNext };
+}
+```
+
+Create one instance per tab. Run `finishSignIn` once on the callback page. Load `shop.auth.getCustomer()` only when needed. Public product reads stay anonymous. Order history uses the store bearer. Delivery quotes and checkout send the shopper token in `X-Shopper-Token`. If login expires, these operations require sign-in. Keep guest checkout explicit with `createStorefrontClient`. A retry keeps the same buyer, input and idempotency key.
+
+Use `shop.auth.logout()` to clear local state. Clear private views and caches too. If `revoked` is false, remote revocation is unconfirmed. Keep private data out of shared caches. Sites using their own UI can compose `createShopperLogin` and call `storefront.myOrders({ shopperToken, page })` directly.
 
 ## Merchant dashboard and backend clients
 

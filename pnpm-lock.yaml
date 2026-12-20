@@ -250,8 +250,8 @@ catalogs:
       version: 0.2.1
   peer:
     '@classytic/arc-next':
-      specifier: '>=0.25.0'
-      version: 0.25.0
+      specifier: '>=0.28.0'
+      version: 0.28.0
     '@classytic/media-transform':
       specifier: '>=0.3.0'
       version: 0.3.0
@@ -260,14 +260,14 @@ catalogs:
       version: 0.7.0
 
 overrides:
-  '@classytic/arc': 2.59.0
-  '@classytic/mongokit': 3.51.0
-  '@classytic/primitives': 0.42.0
-  '@classytic/repo-core': 0.41.0
+  '@classytic/arc': 2.61.0
+  '@classytic/mongokit': 3.52.0
+  '@classytic/primitives': 0.45.0
+  '@classytic/repo-core': 0.42.0
   '@types/react': 19.3.3
   '@types/react-dom': 19.3.0
   bson: 7.3.4
-  fastify: 5.12.8
+  fastify: 5.12.9
   mongodb: 7.9.1
   mongoose: 9.13.4
   next: 16.5.1
@@ -293,13 +293,13 @@ importers:
     dependencies:
       '@classytic/arc-next':
         specifier: catalog:peer
-        version: 0.25.0(@classytic/repo-core@0.41.0)(@tanstack/react-query@5.108.7)(react@19.3.1)
+        version: 0.28.0(@classytic/repo-core@0.42.0)(@tanstack/react-query@5.108.7)(react@19.3.1)
       '@classytic/media-transform':
         specifier: catalog:peer
         version: 0.3.0(react@19.3.1)
       '@classytic/validation':
         specifier: catalog:peer
-        version: 0.7.0(@classytic/primitives@0.42.0)(zod@4.6.7)
+        version: 0.7.0(@classytic/primitives@0.45.0)(zod@4.6.7)
     devDependencies:
       '@arethetypeswrong/cli':
         specifier: 'catalog:'
@@ -311,11 +311,11 @@ importers:
         specifier: catalog:fleet
         version: 0.2.1
       '@classytic/primitives':
+        specifier: 0.45.0
+        version: 0.45.0
+      '@classytic/repo-core':
         specifier: 0.42.0
         version: 0.42.0
-      '@classytic/repo-core':
-        specifier: 0.41.0
-        version: 0.41.0
       '@tanstack/react-query':
         specifier: 'catalog:'
         version: 5.108.7(react@19.3.1)
@@ -439,15 +439,15 @@ packages:
     resolution: {integrity: sha512-tEj8X2No2A1c9NDnZECxiiJ8TP3vmFlN9tLlLeSaMqVW4tUmVG2R4qpv/eP4zymWxnymYLkLcIYVV0VcWj3RCQ==}
     engines: {node: '>= 20.12.0'}
 
-  '@classytic/arc-next@0.25.0':
-    resolution: {integrity: sha512-NgNyo4tKbACsyc68nth5r9xuVj8zCN+tw0lxALyupVpnmWXOLWWGbP6D7XdaIpHLn9uwv+6OgnV/Q6MslIesAQ==}
+  '@classytic/arc-next@0.28.0':
+    resolution: {integrity: sha512-4e6IVPhv/ZqU309QMeByjjdlvB7Zs9Clt+S8SuwNIGUc8XB5MdPP7IXyWrlqFiCUb1rfANKbb42AIji6zIVa4A==}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
     hasBin: true
     peerDependencies:
-      '@classytic/repo-core': 0.41.0
+      '@classytic/repo-core': 0.42.0
       '@tanstack/react-query': '>=5.102.0'
       '@tanstack/react-query-devtools': '>=5.102.0'
-      jose: '>=4.8.1'
+      jose: '>=6.3.1'
       react: 19.3.1
     peerDependenciesMeta:
       '@tanstack/react-query-devtools':
@@ -481,15 +481,15 @@ packages:
       thumbhash:
         optional: true
 
-  '@classytic/primitives@0.42.0':
-    resolution: {integrity: sha512-stDcajZIU6HMgHPlRmWpofKiDf/c2Dwjre83WQIZ0U4ld6pQnSiBpPjXk/4DY3tjutqs0lbPxspNB1tHrh1dhg==}
+  '@classytic/primitives@0.45.0':
+    resolution: {integrity: sha512-6BTHID+WhkrIsGCOdulflN9lxMEBHiJopywsPvDgwiQuU0VJli2C9bVkDuzAr4DsMPnQiopQzkTrTAkBHExvWg==}
     engines: {node: '>=22'}
 
-  '@classytic/repo-core@0.41.0':
-    resolution: {integrity: sha512-g04FgotFVcS14Yjb2X3GCbo/v9HMT1uYaTUAEhLR33nwhjjPaJYfyY+0YkJSDnfeyqb756BenKYm/jV9hx+YMQ==}
+  '@classytic/repo-core@0.42.0':
+    resolution: {integrity: sha512-yyiowPvo2BZE1KoQe3Hv9yrkKi71sZy9mxckOQ+gHNS3jtN3rP1ml/fQ+icyxAX88ylFSvqLcjQv7iYLvgvzaQ==}
     engines: {node: '>=22'}
     peerDependencies:
-      fast-check: ^4.10.2
+      fast-check: '>=4.10.2'
     peerDependenciesMeta:
       fast-check:
         optional: true
@@ -497,7 +497,7 @@ packages:
   '@classytic/validation@0.7.0':
     resolution: {integrity: sha512-GPhBn2dCe3V2awoqZ3qu2WCXbWx78AbZck81GakRXw8FZvTKrPrKo9UwDdOME84Gf3Z9+jyel/lZZyyZvhxDIQ==}
     peerDependencies:
-      '@classytic/primitives': 0.42.0
+      '@classytic/primitives': 0.45.0
       zod: '>=4.6.7'
 
   '@colors/colors@1.5.0':
@@ -2079,9 +2079,9 @@ snapshots:
       fast-wrap-ansi: 0.2.4
       sisteransi: 2.0.1
 
-  '@classytic/arc-next@0.25.0(@classytic/repo-core@0.41.0)(@tanstack/react-query@5.108.7)(react@19.3.1)':
+  '@classytic/arc-next@0.28.0(@classytic/repo-core@0.42.0)(@tanstack/react-query@5.108.7)(react@19.3.1)':
     dependencies:
-      '@classytic/repo-core': 0.41.0
+      '@classytic/repo-core': 0.42.0
       '@tanstack/react-query': 5.108.7(react@19.3.1)
       react: 19.3.1
 
@@ -2091,13 +2091,13 @@ snapshots:
     optionalDependencies:
       react: 19.3.1
 
-  '@classytic/primitives@0.42.0': {}
+  '@classytic/primitives@0.45.0': {}
 
-  '@classytic/repo-core@0.41.0': {}
+  '@classytic/repo-core@0.42.0': {}
 
-  '@classytic/validation@0.7.0(@classytic/primitives@0.42.0)(zod@4.6.7)':
+  '@classytic/validation@0.7.0(@classytic/primitives@0.45.0)(zod@4.6.7)':
     dependencies:
-      '@classytic/primitives': 0.42.0
+      '@classytic/primitives': 0.45.0
       zod: 4.6.7
 
   '@colors/colors@1.5.0':

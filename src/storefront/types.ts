@@ -18,6 +18,7 @@ export interface CustomSizingSnapshot {
   note?: string;
 }
 import type { Address } from "@classytic/primitives/address";
+import type { OffsetPaginationResult } from "@classytic/repo-core/pagination";
 import type { Money } from "@classytic/primitives/money";
 
 /** Public wire projections; merchant-only catalog and buyer fields are absent. */
@@ -169,6 +170,12 @@ export interface StorefrontOrder {
   createdAt: string;
   updatedAt: string;
 }
+
+/** Private order history, scoped to the shopper and store. */
+export type ShopperOrderPage = OffsetPaginationResult<
+  Pick<StorefrontOrder, "orderNumber" | "status" | "createdAt"> & { total: Money },
+  { totalIsEstimate: boolean; countedAt: string | null; warning?: string }
+>;
 
 export type GuestCheckoutResult = StorefrontOrder & { accessToken: string };
 export interface GuestOrderAccess {

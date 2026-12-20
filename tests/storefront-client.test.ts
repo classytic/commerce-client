@@ -223,3 +223,27 @@ describe("isolated storefront client", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 });
+
+it("pins shopper order history to the store bearer and keeps its pagination envelope", async () => {
+  configureAuth({ getToken: () => "staff", getOrgId: () => "another-store" });
+  configureClient({ baseUrl: "https://dashboard.invalid", internalApiKey: "secret" });
+  const page = {
+    method: "offset", data: [{ orderNumber: "A-12", createdAt: "2026-01-02T00:00:00Z", status: "confirmed", total: 1250 }],
+    page: 2, limit: 10, pages: 2, total: 11, hasNext: false, hasPrev: true,
+    countedAt: "2026-01-02T00:01:00Z", totalIsEstimate: false,
+  };
+  const fetch = vi.fn(async (_url: string, _init: RequestInit) => Response.json(page));
+  const client = createStorefrontClient({ store: "alpha", apiUrl: "https://shop.test/api/v1", fetch });
+  expect(() => client.myOrders({ shopperToken: " " })).toThrow();
+  expect(() => client.myOrders({ shopperToken: "shopper", page: 10001 })).toThrow();
+  expect(await client.myOrders({ shopperToken: "shopper", page: 2 })).toEqual(page);
+  expect(fetch).toHaveBeenCalledOnce();
+  const [url, init] = fetch.mock.calls[0]!;
+  expect(url).toBe("https://shop.test/api/v1/storefront/alpha/me/orders?page=2");
+  expect(init.credentials).toBe("omit");
+  expect(init.cache).toBe("no-store");
+  const headers = new Headers(init.headers);
+  expect(headers.get("authorization")).toBe("Bearer shopper");
+  for (const name of ["x-organization-id", "x-api-key", "x-internal-api-key", "x-shopper-token", "cookie"])
+    expect(headers.has(name)).toBe(false);
+});

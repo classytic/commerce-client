@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createShopperLogin, PENDING_LOGIN_TTL_MS, ShopperLoginError, type ShopperLoginStorage } from "../src/shopper/login.js";
+import { createShopperClient, createShopperLogin, PENDING_LOGIN_TTL_MS, ShopperLoginError, type ShopperLoginStorage } from "../src/shopper/login.js";
 
 const AUTH = "https://platform.test/api/auth";
 const REDIRECT = "https://shop.test/auth/callback";
@@ -22,7 +22,7 @@ function platform(answers: Partial<Record<string, (form: URLSearchParams, init: 
     if (!answer) throw new Error(`unexpected ${path}`);
     return answer(form, init);
   });
-  return { calls, fetch: fetch as unknown as typeof globalThis.fetch };
+  return { calls, fetch };
 }
 
 const issued = (n: number) => json(200, { access_token: `access-${n}`, token_type: "Bearer", expires_in: 900, refresh_token: `refresh-${n}`, scope: "openid profile email offline_access orders" });
@@ -64,7 +64,7 @@ describe("shopper sign-in (PKCE)", () => {
     const login = createShopperLogin({ authUrl: AUTH, clientId: "store-a-client", redirectUri: REDIRECT, storage, fetch: server.fetch, now: () => 5_000 });
     const { url } = await login.startLogin({ returnTo: "/checkout" });
     const state = new URL(url).searchParams.get("state")!;
-    const verifier = JSON.parse(storage.data.get("shopper-login:store-a-client:pending")!).verifier;
+    const verifier = JSON.parse([...storage.data.values()][0]!).verifier;
     const done = await login.handleCallback(`${REDIRECT}?code=the-code&state=${state}`);
     expect(done).toMatchObject({ returnTo: "/checkout", tokens: { accessToken: "access-1", refreshToken: "refresh-1", expiresAt: 5_000 + 900_000 } });
     expect(Object.fromEntries(server.calls[0]!.form)).toEqual({ grant_type: "authorization_code", code: "the-code", redirect_uri: REDIRECT, client_id: "store-a-client", code_verifier: verifier });
@@ -87,7 +87,7 @@ describe("shopper sign-in (PKCE)", () => {
     state = await start();
     clock.t += PENDING_LOGIN_TTL_MS + 1;
     await expect(login.handleCallback(`${REDIRECT}?code=x&state=${state}`)).rejects.toBeInstanceOf(ShopperLoginError);
-    expect(storage.data.has("shopper-login:c:tokens")).toBe(false);
+    expect(storage.data.size).toBe(0);
   });
 
   it("refreshes a lapsing token once for concurrent callers and keeps the rotated refresh token", async () => {
@@ -97,14 +97,14 @@ describe("shopper sign-in (PKCE)", () => {
     expect([a, b]).toEqual(["access-2", "access-2"]);
     expect(server.calls.filter((c) => c.path === "/oauth2/token")).toHaveLength(1);
     expect(Object.fromEntries(server.calls[0]!.form)).toEqual({ grant_type: "refresh_token", refresh_token: "refresh-1", client_id: "store-a-client" });
-    expect(JSON.parse(storage.data.get("shopper-login:store-a-client:tokens")!).refreshToken).toBe("refresh-2");
+    expect(JSON.parse([...storage.data.values()][0]!).refreshToken).toBe("refresh-2");
   });
 
   it("a refused refresh ends the session and forgets the tokens", async () => {
     const { login, storage, clock } = await signedIn({ "/oauth2/token": () => json(400, { error: "invalid_grant" }) });
     clock.t += 900_000;
     await expect(login.accessToken()).rejects.toMatchObject({ code: "session_ended", detail: "invalid_grant" });
-    expect(storage.data.has("shopper-login:store-a-client:tokens")).toBe(false);
+    expect(storage.data.size).toBe(0);
     expect(await login.accessToken()).toBeNull();
   });
 
@@ -140,4 +140,57 @@ describe("shopper sign-in (PKCE)", () => {
     expect(() => createShopperLogin({ ...base, authUrl: AUTH, scopes: ["orders"] })).toThrow(/openid/);
     expect(() => createShopperLogin({ ...base, authUrl: "http://localhost:8040/api/auth" })).not.toThrow();
   });
+});
+
+describe("shopper session boundaries", () => {
+  it("never shares a token across issuers using the same client id", async () => {
+    const { storage } = await signedIn();
+    const other = createShopperLogin({ authUrl: "https://other.test/api/auth", clientId: "store-a-client", redirectUri: REDIRECT, storage });
+    expect(await other.accessToken()).toBeNull();
+  });
+
+  it("a late refresh cannot restore a signed-out account", async () => {
+    let finish!: (result: Response) => void;
+    const pending = new Promise<Response>(resolve => { finish = resolve; });
+    let started!: () => void;
+    const sent = new Promise<void>(resolve => { started = resolve; });
+    const { login } = await signedIn({
+      "/oauth2/token": () => { started(); return pending; },
+      "/oauth2/revoke": () => json(200, {}),
+    });
+    const refresh = login.refresh();
+    await sent;
+    expect(await login.logout()).toEqual({ revoked: false });
+    finish(issued(2));
+    await expect(refresh).rejects.toMatchObject({ code: "session_ended" });
+    expect(await login.accessToken()).toBeNull();
+  });
+});
+
+it("uses one Store session for orders and checkout while public pages stay anonymous", async () => {
+  const identity = platform({ "/oauth2/token": () => issued(1), "/oauth2/revoke": () => json(200, {}) });
+  const api = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => json(200, { data: [] }));
+  const shop = createShopperClient({
+    apiUrl: "https://platform.test/api/v1", store: "store-alpha", fetch: api,
+    auth: { authUrl: AUTH, clientId: "store-a-client", redirectUri: REDIRECT, storage: memory(), fetch: identity.fetch },
+  });
+  const input = { lines: [{ productId: "507f1f77bcf86cd799439011", quantity: 2 }], customer: { name: "A Buyer", phone: "1234567890" },
+    shippingAddress: { line1: "Road 2", city: "Testville", country: "US" } };
+  const options = { idempotencyKey: "one-logical-shopping-attempt" };
+  await expect(shop.checkout(input, options)).rejects.toMatchObject({ code: "session_ended" });
+  expect(api).not.toHaveBeenCalled();
+  const { url } = await shop.auth.startLogin();
+  await shop.auth.handleCallback(REDIRECT + "?code=issued&state=" + new URL(url).searchParams.get("state"));
+  await shop.products();
+  await shop.myOrders();
+  await shop.quoteDelivery({ lines: input.lines });
+  await shop.checkout(input, options);
+  expect(identity.calls.map(c => c.path)).toEqual(["/oauth2/token"]);
+  const sent = api.mock.calls.map(([, init]) => new Headers(init?.headers));
+  expect(sent.map(h => h.get("authorization"))).toEqual([null, "Bearer access-1", null, null]);
+  expect(sent.map(h => h.get("x-shopper-token"))).toEqual([null, null, "access-1", "access-1"]);
+  expect(sent[3]?.get("idempotency-key")).toBe(options.idempotencyKey);
+  await shop.auth.logout();
+  await expect(shop.myOrders()).rejects.toMatchObject({ code: "session_ended" });
+  expect(api).toHaveBeenCalledTimes(4);
 });

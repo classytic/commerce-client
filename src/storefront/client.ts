@@ -13,6 +13,7 @@ import type {
   GuestCheckoutOptions,
   GuestCheckoutResult,
   GuestOrderAccess,
+  ShopperOrderPage,
   StorefrontCategory,
   StorefrontOrder,
   StorefrontProduct,
@@ -143,6 +144,22 @@ export function createStorefrontClient(options: StorefrontClientOptions) {
               : {}),
           },
         },
+      });
+    },
+    myOrders: ({ shopperToken, page = 1, signal }: StorefrontRequestOptions & {
+      shopperToken: string;
+      page?: number;
+    }) => {
+      if (!shopperToken || /\s/.test(shopperToken))
+        throw new Error("A shopper token is required.");
+      if (!Number.isInteger(page) || page < 1 || page > 10000)
+        throw new RangeError("An order page must be between 1 and 10000.");
+      return catalog.invokeRoute<ShopperOrderPage>({
+        path: "/me/orders",
+        params: { page },
+        token: shopperToken,
+        organizationId: null,
+        options: { auth: "inherit", cache: "no-store", signal },
       });
     },
     orderStatus: (

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.8.0 — 2026-12-20
+
+- Add `createShopperClient` at `./shopper-login` and typed `myOrders`. The auth storage namespace now includes issuer, callback and scopes. Shoppers must sign in again.
+
 - Storefront `bookings.servicesPage()` includes the branch’s optional `horizonDays` so guest pickers can clip the last request. Existing clients can ignore it. Covered by `tests/bookings-client.test.ts`.
 
 ## 0.6.1 — 2026-12-13
