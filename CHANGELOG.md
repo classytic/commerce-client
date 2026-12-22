@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- Storefront `tracking` and `reportConversion`: a store's own ad pixel, and one order or booking reported to it. Needs a server that mounts `@spinekit/analytics/storefront`. Additive.
+- `apiKeys.rotate(id, expiresInDays?)` sets how long the new secret lasts. Additive.
+- Merchant `couriers.config` and `couriers.customerHistory(orderNumber)`: what the store's own couriers know of deliveries to an order's phone number (types `CourierConfig`, `CustomerHistory`). Needs a server with `GET /logistics/customer-history/:orderNumber`. Additive.
+- Storefront `tracking` and `reportConversion`: a store's own Meta pixel, TikTok pixel and Google Analytics property, and one order or booking reported to them. Needs a server that mounts `@spinekit/analytics/storefront`. Additive.
 
 ## 0.9.0 — 2026-12-22
 

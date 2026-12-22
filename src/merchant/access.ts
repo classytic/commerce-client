@@ -95,8 +95,13 @@ export function createMerchantAccess(client: ArcClient) {
         }),
       create: (data: ApiKeyInput) =>
         apiKeys.request<IssuedApiKey>("POST", apiKeys.baseUrl, { data }),
-      rotate: (id: string) =>
-        apiKeys.dispatchAction<IssuedApiKey>({ id: key(id), action: "rotate" }),
+      /** A new secret; the old one stops at once. `expiresInDays` absent: the server's default lifetime. */
+      rotate: (id: string, expiresInDays?: number) =>
+        apiKeys.dispatchAction<IssuedApiKey>({
+          id: key(id),
+          action: "rotate",
+          ...(expiresInDays === undefined ? {} : { data: { expiresInDays } }),
+        }),
       revoke: (id: string) =>
         apiKeys.dispatchAction<MerchantApiKey>({
           id: key(id),

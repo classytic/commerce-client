@@ -266,9 +266,11 @@ export interface StorefrontReviewAccess {
   signal?: AbortSignal;
 }
 
-/** The store's own ad pixels. */
+/** The store's own ad pixels and analytics; `null` for one it has not connected. */
 export interface StorefrontTracking {
   meta: { pixelId: string } | null;
+  tiktok: { pixelCode: string } | null;
+  google: { measurementId: string } | null;
 }
 
 export interface StorefrontConversionInput {
@@ -277,6 +279,9 @@ export interface StorefrontConversionInput {
   /** Meta's `_fbp` and `_fbc` cookies. */
   fbp?: string;
   fbc?: string;
+  /** TikTok's `ttclid` and `_ttp` cookies. */
+  ttclid?: string;
+  ttp?: string;
   sourceUrl?: string;
 }
 
