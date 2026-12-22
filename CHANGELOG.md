@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Storefront `tracking` and `reportConversion`: a store's own ad pixel, and one order or booking reported to it. Needs a server that mounts `@spinekit/analytics/storefront`. Additive.
+
 ## 0.9.0 — 2026-12-22
 
 - Storefront `reviews`, `rating` and `submitReview`: read a store's reviews, and leave one for a completed order or booking with its access token. Needs a server that mounts `@spinekit/review/storefront`. Additive.

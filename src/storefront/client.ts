@@ -23,7 +23,10 @@ import type {
   StorefrontProfile,
   StorefrontShopInfo,
   StorefrontQuoteOptions,
+  StorefrontConversion,
+  StorefrontConversionInput,
   StorefrontPurchaseReview,
+  StorefrontTracking,
   StorefrontRating,
   StorefrontReview,
   StorefrontReviewAccess,
@@ -187,6 +190,31 @@ export function createStorefrontClient(options: StorefrontClientOptions) {
         path: `/orders/${segment(access.orderNumber)}/status`,
         options: {
           signal: request.signal,
+          cache: "no-store",
+          headerOptions: { "x-order-access": access.accessToken },
+        },
+      }),
+    /** The store's ad pixels, `null` when it has none. Load one only after the shopper agreed for this store. */
+    tracking: (request: StorefrontRequestOptions = {}) =>
+      catalog.invokeRoute<StorefrontTracking>({
+        method: "GET",
+        path: "/tracking",
+        options: request,
+      }),
+    /**
+     * Report an order or booking to the store's pixel, after the shopper agreed. Fire the returned event in the
+     * browser with its `eventId`, so Meta counts the sale once. `null`: nothing to report.
+     */
+    reportConversion: (
+      input: StorefrontConversionInput,
+      access: { accessToken: string; signal?: AbortSignal },
+    ) =>
+      catalog.invokeRoute<StorefrontConversion>({
+        method: "POST",
+        path: "/conversions",
+        data: input,
+        options: {
+          signal: access.signal,
           cache: "no-store",
           headerOptions: { "x-order-access": access.accessToken },
         },

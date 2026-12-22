@@ -188,6 +188,18 @@ describe("isolated storefront client", () => {
     expect(new Headers(asked.headers).get("x-order-access")).toBe("guest-secret");
   });
 
+  it("reports a sale with its access token and no amount", async () => {
+    const fetch = fetcher();
+    const client = createStorefrontClient({ apiUrl: "https://api.test/api/v1", store: "store-alpha", fetch });
+    const input = { purchase: { type: "order" as const, ref: "ORD-1" }, fbp: "fb.1.1.2" };
+    await client.tracking();
+    await client.reportConversion(input, { accessToken: "guest-secret" });
+    expect(fetch.mock.calls.map(([url]) => String(url).split("/store-alpha")[1])).toEqual(["/tracking", "/conversions"]);
+    const init = fetch.mock.calls[1]![1];
+    expect(JSON.parse(init.body as string)).toEqual(input);
+    expect(new Headers(init.headers).get("x-order-access")).toBe("guest-secret");
+  });
+
   it("preserves canonical server errors through Arc Next", async () => {
     const controller = new AbortController();
     const fetch = fetcher();

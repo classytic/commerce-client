@@ -265,3 +265,25 @@ export interface StorefrontReviewAccess {
   idempotencyKey: string;
   signal?: AbortSignal;
 }
+
+/** The store's own ad pixels. */
+export interface StorefrontTracking {
+  meta: { pixelId: string } | null;
+}
+
+export interface StorefrontConversionInput {
+  /** `ref`: the order number, or the booking id. */
+  purchase: { type: "order" | "booking"; ref: string };
+  /** Meta's `_fbp` and `_fbc` cookies. */
+  fbp?: string;
+  fbc?: string;
+  sourceUrl?: string;
+}
+
+export interface StorefrontConversion {
+  event: {
+    name: string;
+    eventId: string;
+    params?: Record<string, unknown>;
+  } | null;
+}
