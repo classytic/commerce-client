@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.10.0 — 2026-12-22
 
 - `apiKeys.rotate(id, expiresInDays?)` sets how long the new secret lasts. Additive.
 - Merchant `couriers.config` and `couriers.customerHistory(orderNumber)`: what the store's own couriers know of deliveries to an order's phone number (types `CourierConfig`, `CustomerHistory`). Needs a server with `GET /logistics/customer-history/:orderNumber`. Additive.
