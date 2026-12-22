@@ -17,11 +17,19 @@ export interface PlanUsage {
 
 /** `GET /plan-usage`: every plan meter of the selected store. */
 export function createMerchantPlanUsage(client: ArcClient) {
-  const api = new BaseApi("plan-usage", { client, basePath: "", cache: "no-store" });
+  const api = new BaseApi("plan-usage", {
+    client,
+    basePath: "",
+    cache: "no-store",
+  });
   return {
     planUsage: {
       current: (signal?: AbortSignal) =>
-        api.invokeRoute<PlanUsage[]>({ method: "GET", path: "/", options: { signal } }),
+        api.invokeRoute<PlanUsage[]>({
+          method: "GET",
+          path: "/",
+          options: { signal },
+        }),
     },
   };
 }

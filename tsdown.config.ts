@@ -11,6 +11,7 @@ export default defineConfig({
     "delivery-types": "src/delivery/types.ts",
     bd: "src/delivery/bd.ts",
     "category-tree": "src/catalog/category-tree.ts",
+    "product-categories": "src/catalog/product-categories.ts",
     "booking-types": "src/bookings/types.ts",
     "merchant-bookings": "src/bookings/merchant.ts",
     content: "src/content/client.ts",

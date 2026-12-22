@@ -12,6 +12,7 @@ import { createMerchantCatalog } from "./catalog.js";
 import { createMerchantOrders } from "./orders.js";
 import { createMerchantAnalytics } from "./analytics.js";
 import { createMerchantSettings } from "./settings.js";
+import { createMerchantReviews } from "./reviews.js";
 import { createMerchantStock } from "./stock.js";
 import { createMerchantCapabilities } from "./capabilities.js";
 import { createMerchantDelivery } from "../delivery/merchant.js";
@@ -29,6 +30,7 @@ export function createMerchantClient(options: MerchantClientOptions) {
     ...createMerchantCatalog(client),
     ...createMerchantAccess(client),
     ...createMerchantStock(client),
+    ...createMerchantReviews(client),
     ...createMerchantCapabilities(client),
     ...createMerchantDelivery(client),
     ...createMerchantAnalytics(orders),

@@ -72,6 +72,23 @@ describe("isolated storefront client", () => {
     expect("create" in client).toBe(false);
   });
 
+  it("asks for any of several categories, and never reads an empty list as every product", async () => {
+    const fetch = fetcher();
+    const client = createStorefrontClient({
+      apiUrl: "https://api.test/api/v1",
+      store: "store-alpha",
+      fetch,
+    });
+    await client.products({ category: ["kids-dresses", "soft-toys"] });
+    expect(new URL(fetch.mock.calls[0]![0]).searchParams.get("category")).toBe(
+      "kids-dresses,soft-toys",
+    );
+    expect(() => client.products({ category: [] })).toThrow(
+      "at least one category",
+    );
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
   it("serializes public filters, including false and zero, through Arc Next", async () => {
     const fetch = fetcher();
     const client = createStorefrontClient({
@@ -120,9 +137,15 @@ describe("isolated storefront client", () => {
       /idempotencyKey/,
     );
     expect(fetch).toHaveBeenCalledTimes(2);
-    for (const [, init] of fetch.mock.calls) expect(new Headers(init.headers).has("x-shopper-token")).toBe(false);
-    await client.checkout(body, { idempotencyKey: key, shopperToken: "shopper-access" });
-    expect(new Headers(fetch.mock.calls[2]![1].headers).get("x-shopper-token")).toBe("shopper-access");
+    for (const [, init] of fetch.mock.calls)
+      expect(new Headers(init.headers).has("x-shopper-token")).toBe(false);
+    await client.checkout(body, {
+      idempotencyKey: key,
+      shopperToken: "shopper-access",
+    });
+    expect(
+      new Headers(fetch.mock.calls[2]![1].headers).get("x-shopper-token"),
+    ).toBe("shopper-access");
   });
 
   it("keeps order access in its header with no-store caching", async () => {
@@ -142,6 +165,27 @@ describe("isolated storefront client", () => {
       "guest-secret",
     );
     expect(init.cache).toBe("no-store");
+  });
+
+  it("reads reviews in public and leaves one with the order's own access", async () => {
+    const fetch = fetcher();
+    const client = createStorefrontClient({ apiUrl: "https://api.test/api/v1", store: "store-alpha", fetch });
+    await client.reviews({ limit: 6, after: "cursor" });
+    await client.rating();
+    const input = { purchase: { type: "order" as const, ref: "ORD-1" }, rating: 5, name: "Rahim" };
+    await client.submitReview(input, { accessToken: "guest-secret", idempotencyKey: "review-key-0000001" });
+    expect(fetch.mock.calls.map(([url]) => String(url).replace("https://api.test/api/v1/storefront/store-alpha", ""))).toEqual([
+      "/reviews?limit=6&after=cursor", "/reviews/summary", "/reviews",
+    ]);
+    const init = fetch.mock.calls[2]![1];
+    expect(JSON.parse(init.body as string)).toEqual(input);
+    expect(new Headers(init.headers).get("x-order-access")).toBe("guest-secret");
+    expect(new Headers(init.headers).get("idempotency-key")).toBe("review-key-0000001");
+    expect(() => client.submitReview(input, { accessToken: "guest-secret", idempotencyKey: " " })).toThrow("idempotencyKey");
+    await client.purchaseReview(input.purchase, { accessToken: "guest-secret" });
+    const [url, asked] = fetch.mock.calls[3]!;
+    expect(String(url)).toMatch(/\/store-alpha\/reviews\/purchase\?type=order&ref=ORD-1$/);
+    expect(new Headers(asked.headers).get("x-order-access")).toBe("guest-secret");
   });
 
   it("preserves canonical server errors through Arc Next", async () => {
@@ -226,24 +270,59 @@ describe("isolated storefront client", () => {
 
 it("pins shopper order history to the store bearer and keeps its pagination envelope", async () => {
   configureAuth({ getToken: () => "staff", getOrgId: () => "another-store" });
-  configureClient({ baseUrl: "https://dashboard.invalid", internalApiKey: "secret" });
+  configureClient({
+    baseUrl: "https://dashboard.invalid",
+    internalApiKey: "secret",
+  });
   const page = {
-    method: "offset", data: [{ orderNumber: "A-12", createdAt: "2026-01-02T00:00:00Z", status: "confirmed", total: 1250 }],
-    page: 2, limit: 10, pages: 2, total: 11, hasNext: false, hasPrev: true,
-    countedAt: "2026-01-02T00:01:00Z", totalIsEstimate: false,
+    method: "offset",
+    data: [
+      {
+        orderNumber: "A-12",
+        createdAt: "2026-01-02T00:00:00Z",
+        status: "confirmed",
+        total: 1250,
+      },
+    ],
+    page: 2,
+    limit: 10,
+    pages: 2,
+    total: 11,
+    hasNext: false,
+    hasPrev: true,
+    countedAt: "2026-01-02T00:01:00Z",
+    totalIsEstimate: false,
   };
-  const fetch = vi.fn(async (_url: string, _init: RequestInit) => Response.json(page));
-  const client = createStorefrontClient({ store: "alpha", apiUrl: "https://shop.test/api/v1", fetch });
+  const fetch = vi.fn(async (_url: string, _init: RequestInit) =>
+    Response.json(page),
+  );
+  const client = createStorefrontClient({
+    store: "alpha",
+    apiUrl: "https://shop.test/api/v1",
+    fetch,
+  });
   expect(() => client.myOrders({ shopperToken: " " })).toThrow();
-  expect(() => client.myOrders({ shopperToken: "shopper", page: 10001 })).toThrow();
-  expect(await client.myOrders({ shopperToken: "shopper", page: 2 })).toEqual(page);
+  expect(() =>
+    client.myOrders({ shopperToken: "shopper", page: 10001 }),
+  ).toThrow();
+  expect(await client.myOrders({ shopperToken: "shopper", page: 2 })).toEqual(
+    page,
+  );
   expect(fetch).toHaveBeenCalledOnce();
   const [url, init] = fetch.mock.calls[0]!;
-  expect(url).toBe("https://shop.test/api/v1/storefront/alpha/me/orders?page=2");
+  expect(url).toBe(
+    "https://shop.test/api/v1/storefront/alpha/me/orders?page=2",
+  );
   expect(init.credentials).toBe("omit");
   expect(init.cache).toBe("no-store");
   const headers = new Headers(init.headers);
   expect(headers.get("authorization")).toBe("Bearer shopper");
-  for (const name of ["x-organization-id", "x-api-key", "x-internal-api-key", "x-shopper-token", "cookie"])
+  for (const name of [
+    "x-organization-id",
+    "x-api-key",
+    "x-internal-api-key",
+    "x-shopper-token",
+    "cookie",
+  ])
     expect(headers.has(name)).toBe(false);
 });

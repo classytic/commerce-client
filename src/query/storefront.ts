@@ -1,5 +1,6 @@
 import { BaseApi } from "@classytic/arc-next/api";
 import { createEntityQueries } from "@classytic/arc-next/query-options";
+import { productParams } from "../storefront/product-params.js";
 import {
   createStorefrontTransport,
   type StorefrontClientOptions,
@@ -21,7 +22,7 @@ export function createStorefrontQueries(options: StorefrontClientOptions) {
   return {
     products: (params: StorefrontProductQuery = {}) =>
       queries.route<StorefrontProductPage>("/products", {
-        params: { ...params },
+        params: productParams(params),
       }),
     product: (slug: string) => {
       if (!slug || slug === "." || slug === "..")

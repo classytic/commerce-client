@@ -1,6 +1,6 @@
 {
   "name": "@classytic/commerce-client",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Typed storefront and merchant clients for the Classytic Commerce API",
   "type": "module",
   "sideEffects": false,
@@ -34,6 +34,10 @@
     "./category-tree": {
       "types": "./dist/category-tree.d.ts",
       "default": "./dist/category-tree.js"
+    },
+    "./product-categories": {
+      "types": "./dist/product-categories.d.ts",
+      "default": "./dist/product-categories.js"
     },
     "./platform": {
       "types": "./dist/platform.d.ts",

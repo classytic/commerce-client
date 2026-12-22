@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.9.0 — 2026-12-22
+
+- Storefront `reviews`, `rating` and `submitReview`: read a store's reviews, and leave one for a completed order or booking with its access token. Needs a server that mounts `@spinekit/review/storefront`. Additive.
+- `purchaseReview` tells a status page whether its order or booking can be reviewed and what was written. Merchant `reviews.list` (`unanswered` for those without a reply) and `reviews.respond`; type `MerchantReview`. Additive.
+- ⚠ Categories are Brihot's own list. `merchant.categories` is `getAll` and `tree` only; `create`, `update`, `delete`, `getById`, `CategoryInput` and `CategoryUpdate` are removed. `createMerchantQueries().categories` is `{ tree() }`. Needs the Store server on the fixed list. Consumers: stop creating categories; send a slug of the list as `categorySlug`.
+- `products({ category })` takes several categories; an empty list throws. Needs `@spinekit/catalog` with several categories.
+- `StorefrontCollection` carries `productCount`. Additive.
+- Add `./product-categories`: `productCategories` (slug, English and Bangla names, kinds) and the `ProductCategorySlug` type, generated from the Store server's list.
+- `StorefrontCategory` and `MerchantCategory` carry `labels`; the storefront one `productCount` and `counts`, the merchant one `sells`: sent when the platform owns the category list (`@spinekit/catalog/taxonomy`). `BookingService` carries `categorySlug`, `images` and `compareAtPrice`. Additive.
 
 ## 0.8.0 — 2026-12-20
 

@@ -11,19 +11,24 @@ The signed-in client requires Arc Next's `./auth-oauth` entry (planned minimum `
 The storefront client imports no React hooks, Next.js APIs, merchant credentials or server kernels.
 
 ```ts
-import { createStorefrontClient } from '@classytic/commerce-client';
-import type { GuestCheckoutInput } from '@classytic/commerce-client/types';
+import { createStorefrontClient } from "@classytic/commerce-client";
+import type { GuestCheckoutInput } from "@classytic/commerce-client/types";
 
 const shop = createStorefrontClient({
-  apiUrl: 'http://localhost:4140/api/v1', // Full API mount, including its prefix.
-  store: 'store-alpha',
+  apiUrl: "http://localhost:4140/api/v1", // Full API mount, including its prefix.
+  store: "store-alpha",
 });
 const profile = await shop.profile();
-const page = await shop.products({ limit: 20, category: 'mugs' });
-const next = page.next ? await shop.products({ after: page.next, limit: 20, category: 'mugs' }) : null;
-const categories = await shop.categories();
+const page = await shop.products({ limit: 20, category: "mugs" });
+const next = page.next
+  ? await shop.products({ after: page.next, limit: 20, category: "mugs" })
+  : null;
+const kidsPicks = await shop.products({
+  category: ["kids-dresses", "soft-toys"],
+}); // only these
+const categories = await shop.categories(); // only headings this shop sells from
 // category=clothing includes products assigned to its descendants.
-const product = await shop.product('blue-mug');
+const product = await shop.product("blue-mug");
 ```
 
 Each instance captures its API mount and store. Dashboard `configureClient` and
@@ -35,14 +40,16 @@ are omitted. Construct separate instances for separate stores or SSR requests.
 ```ts
 const input: GuestCheckoutInput = {
   lines: [{ productId: product.id, quantity: 2 }],
-  customer: { name: 'Buyer', phone: '01712345678' },
-  shippingAddress: { line1: 'Road 4', city: 'Dhaka', country: 'BD' },
+  customer: { name: "Buyer", phone: "01712345678" },
+  shippingAddress: { line1: "Road 4", city: "Dhaka", country: "BD" },
 };
 // Create once for this attempt, outside any retry handler.
 const idempotencyKey = crypto.randomUUID();
 const placed = await shop.checkout(input, { idempotencyKey });
 const status = await shop.orderStatus(placed);
 ```
+
+`shop.reviews()` returns the store's rating and what customers wrote. Once an order is delivered, `shop.submitReview({ purchase: { type: 'order', ref: placed.orderNumber }, rating: 5, name }, { accessToken: placed.accessToken, idempotencyKey })` leaves one review for it. `shop.purchaseReview(purchase, { accessToken })` says whether it can be reviewed yet and what was already written. A seller answers with `merchant.reviews.respond(id, text)`.
 
 Keep the input and key unchanged when retrying a lost response. Use a new key
 when the buyer intentionally starts another order. The SDK does not generate a
@@ -68,7 +75,7 @@ configured with `timeoutMs`. A custom `fetch` transport is available for embeddi
 and tests; ordinary browser/Node consumers use the runtime's fetch.
 
 ```ts
-import { isArcApiError } from '@classytic/arc-next/client';
+import { isArcApiError } from "@classytic/arc-next/client";
 
 try {
   await shop.checkout(input, { idempotencyKey });
@@ -151,14 +158,27 @@ checkout. A country's region codes: its subpath (`@classytic/commerce-client/bd`
 `description`, `image`, optional `bannerImage` and `displayOrder`; navigation omits children whose parents
 are absent from the public category list.
 `image` is for cards/navigation; `bannerImage: { url, alt? }` is for a category page.
-Merchant category create/update accepts `bannerImage`; send `null` to remove it.
+
+Brihot owns the category list. `/product-categories` exports it as `productCategories` (slug, English and Bangla
+names, kinds) with the `ProductCategorySlug` type, for code that names a category:
+`const menu = ['kids-dresses', 'soft-toys'] satisfies ProductCategorySlug[]` fails to compile on a typo. Product tags
+are the seller's own words and have no list.
 
 ## Storefront product filters
 
 ```ts
-const featured = await shop.products({ collection: 'featured', limit: 8 });
-const summerSale = await shop.products({ tag: 'summer', onSale: true, limit: 8 });
-const affordable = await shop.products({ category: 'clothing', minPrice: 0, maxPrice: 100000, sort: 'price-asc' });
+const featured = await shop.products({ collection: "featured", limit: 8 });
+const summerSale = await shop.products({
+  tag: "summer",
+  onSale: true,
+  limit: 8,
+});
+const affordable = await shop.products({
+  category: "clothing",
+  minPrice: 0,
+  maxPrice: 100000,
+  sort: "price-asc",
+});
 ```
 
 Filters combine with AND. A tag or collection matches its exact stored name.
@@ -183,19 +203,18 @@ and does not import catalog, MongoDB, React or the server modules.
 
 ```ts
 const groups = await storefront.collections({ featured: true, limit: 8 });
-const collection = await storefront.collection('eid-picks');
+const collection = await storefront.collection("eid-picks");
 const products = await storefront.products({
   collection: collection.slug,
-  category: 'children', // optional; intersects the collection
-  tag: 'cotton',        // optional
-  sort: 'newest',
+  category: "children", // optional; intersects the collection
+  tag: "cotton", // optional
+  sort: "newest",
   limit: 20,
 });
 // Pass groups.next / products.next as `after`, retaining the same filters.
 ```
 
-Only visible collections are public. Hidden or missing collection filters return
-404. `featured` and `displayOrder` are editorial settings, not sales rankings.
+Only visible collections are public. Hidden or missing collection filters return 404. `featured` and `displayOrder` are editorial settings, not sales rankings.
 A collection does not belong to a category: its products can span categories, or a
 frontend can intersect both filters. Storefront sections and page layout stay in
 the frontend.
@@ -205,7 +224,7 @@ Merchant collection edits use the version returned by the management API:
 ```ts
 await merchant.collections.update({
   id: collection._id,
-  data: { name: 'Summer favourites' },
+  data: { name: "Summer favourites" },
   version: collection.__v,
 });
 ```

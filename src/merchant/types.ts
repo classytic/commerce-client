@@ -4,6 +4,7 @@ import type {
   StorefrontOrder,
   StorefrontProduct,
 } from "../storefront/types.js";
+import type { ProductCategorySlug } from "../catalog/product-categories.js";
 
 export interface ProductInput {
   metadata?: Record<string, unknown>;
@@ -14,7 +15,8 @@ export interface ProductInput {
   productType: "physical";
   status: "draft" | "active" | "archived";
   description?: string;
-  categorySlug?: string;
+  /** A slug of Brihot's list; an unknown one is refused. A string is allowed so an older client can send a newer category. */
+  categorySlug?: ProductCategorySlug | (string & {});
   tags?: string[];
   collections?: string[];
   images?: StorefrontProduct["images"];
@@ -44,23 +46,19 @@ export interface MerchantProduct extends ProductInput {
   _id: string;
   updatedAt: string;
 }
-export interface CategoryInput {
-  name: string;
-  /** Omit on create to generate from the name. Slugs are immutable after creation. */
-  slug?: string;
-  parent?: string | null;
-  description?: string;
-  image?: { url: string; alt?: string } | null;
-  bannerImage?: { url: string; alt?: string } | null;
-  isActive?: boolean;
-  displayOrder?: number;
-}
-export type CategoryUpdate = Partial<Omit<CategoryInput, "slug">>;
-export interface MerchantCategory extends CategoryInput {
+export interface MerchantCategory {
   _id: string;
   slug: string;
+  name: string;
+  parent: string | null;
   parentPath?: string;
-  productCount?: number;
+  displayOrder: number;
+  isActive: boolean;
+  productCount: number;
+  /** Names by language. */
+  labels: { en: string; [language: string]: string };
+  /** What the group is for. */
+  sells: "product" | "service" | "any";
 }
 export interface MerchantCategoryTree extends MerchantCategory {
   children: MerchantCategoryTree[];
@@ -82,6 +80,21 @@ export interface MerchantCollection extends CollectionInput {
   /** Pass the version read by the editor to collections.update({ version }). */
   __v: number;
   slug: string;
+}
+/** A review as its store reads it: hidden ones too, with the platform's reason. */
+export interface MerchantReview {
+  _id: string;
+  rating: number;
+  raterName?: string;
+  body?: string;
+  status: "pending" | "published" | "flagged" | "hidden" | "rejected";
+  moderationNote?: string;
+  createdAt: string;
+  /** `order` with its order number, or `booking` with its id. */
+  sourceType?: string;
+  sourceId?: string;
+  metadata?: { purchase?: { type: string; items: string[]; more: number } };
+  response?: { body: string; respondedAt: string };
 }
 export interface MerchantOrder extends Omit<StorefrontOrder, "paymentState"> {
   _id: string;
@@ -238,7 +251,12 @@ export interface MerchantOverview {
     /** What the canceled orders would have charged; not a sale. */
     canceledGross: number;
   };
-  statuses: Array<{ status: string; orderCount: number; salesGross: number; salesNet: number }>;
+  statuses: Array<{
+    status: string;
+    orderCount: number;
+    salesGross: number;
+    salesNet: number;
+  }>;
 }
 
 export interface ProductStock {

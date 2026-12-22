@@ -1,3 +1,4 @@
+import type { ProductCategorySlug } from "../catalog/product-categories.js";
 export interface CustomSizingConfig {
   unit: "in" | "cm";
   fields: Array<{
@@ -65,6 +66,12 @@ export interface StorefrontCategory {
   image?: { url: string; alt?: string } | null;
   bannerImage?: { url: string; alt?: string } | null;
   displayOrder?: number;
+  /** Names by language, when the platform owns the category list; `name` is then the English one. */
+  labels?: { en: string; [language: string]: string };
+  /** Public products and services under this category, its children included. Sent with a platform-owned list. */
+  productCount?: number;
+  /** `productCount` by product type (`physical`, `service`). */
+  counts?: Record<string, number>;
 }
 export interface StorefrontCollection {
   id: string;
@@ -74,6 +81,8 @@ export interface StorefrontCollection {
   image?: { url: string; alt?: string } | null;
   featured: boolean;
   displayOrder: number;
+  /** Public products in it; leave a collection with none out of a menu. */
+  productCount?: number;
 }
 export interface StorefrontCollectionQuery {
   limit?: number;
@@ -89,11 +98,13 @@ export interface StorefrontProductPage {
   data: StorefrontProduct[];
   next: string | null;
 }
+type CategoryFilter = ProductCategorySlug | (string & {});
 export interface StorefrontProductQuery {
   limit?: number;
   /** Opaque cursor returned by the preceding page; keep filters and sort unchanged. */
   after?: string;
-  category?: string;
+  /** One category or any of several (at most 20), each with the kinds under it. An empty list throws: it never means every product. */
+  category?: CategoryFilter | readonly CategoryFilter[];
   q?: string;
   tag?: string;
   collection?: string;
@@ -173,7 +184,9 @@ export interface StorefrontOrder {
 
 /** Private order history, scoped to the shopper and store. */
 export type ShopperOrderPage = OffsetPaginationResult<
-  Pick<StorefrontOrder, "orderNumber" | "status" | "createdAt"> & { total: Money },
+  Pick<StorefrontOrder, "orderNumber" | "status" | "createdAt"> & {
+    total: Money;
+  },
   { totalIsEstimate: boolean; countedAt: string | null; warning?: string }
 >;
 
@@ -195,4 +208,60 @@ export interface GuestCheckoutOptions extends StorefrontRequestOptions {
 /** A delivery quote for a signed-in shopper prices what their checkout will. */
 export interface StorefrontQuoteOptions extends StorefrontRequestOptions {
   shopperToken?: string;
+}
+
+/** A store's rating: `average` to one decimal, `null` with no review. */
+export interface StorefrontRating {
+  average: number | null;
+  count: number;
+  stars: Record<"1" | "2" | "3" | "4" | "5", number>;
+}
+
+export type ReviewedPurchaseType = "order" | "booking";
+
+export interface StorefrontReview {
+  id: string;
+  /** The name the customer chose to show. */
+  name: string | null;
+  rating: number;
+  text: string | null;
+  createdAt: string;
+  /** What was bought: up to three names, and how many `more`. */
+  purchase: {
+    type: ReviewedPurchaseType | null;
+    items: string[];
+    more: number;
+  };
+  /** The store's public answer. */
+  reply: { text: string; at: string } | null;
+}
+
+export interface StorefrontReviewPage {
+  summary: StorefrontRating;
+  data: StorefrontReview[];
+  next: string | null;
+}
+
+export interface StorefrontReviewInput {
+  /** `ref`: the order number, or the booking id. */
+  purchase: { type: ReviewedPurchaseType; ref: string };
+  /** 1 to 5, whole. */
+  rating: number;
+  name: string;
+  text?: string;
+}
+
+/** What the holder of a purchase's access token may do about its review. */
+export interface StorefrontPurchaseReview {
+  /** Delivered or checked out: it can be reviewed once. */
+  finished: boolean;
+  /** Already written; `shown` is false while the platform hides it. */
+  review: (StorefrontReview & { shown: boolean }) | null;
+}
+
+export interface StorefrontReviewAccess {
+  accessToken: string;
+  /** 16 to 200 characters; the same key for a retry. */
+  idempotencyKey: string;
+  signal?: AbortSignal;
 }

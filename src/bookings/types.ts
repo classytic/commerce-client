@@ -8,6 +8,11 @@ export interface BookingService {
   payment:
     | { mode: "none" | "pay_later" | "full_payment" }
     | { mode: "deposit"; deposit: { amount: number; currency: string } };
+  categorySlug?: string;
+  /** Featured picture first. */
+  images?: Array<{ url: string; alt?: string }>;
+  /** The price before a reduction; sent only when higher than `price`. */
+  compareAtPrice?: { amount: number; currency: string };
 }
 export interface BookingServicePage {
   /** Rolling booking window in days, supplied by hosts with booking settings. */

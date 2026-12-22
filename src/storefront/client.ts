@@ -1,3 +1,4 @@
+import { productParams } from "./product-params.js";
 import type {
   DeliveryRegion,
   DeliveryQuote,
@@ -22,6 +23,12 @@ import type {
   StorefrontProfile,
   StorefrontShopInfo,
   StorefrontQuoteOptions,
+  StorefrontPurchaseReview,
+  StorefrontRating,
+  StorefrontReview,
+  StorefrontReviewAccess,
+  StorefrontReviewInput,
+  StorefrontReviewPage,
   StorefrontRequestOptions,
 } from "./types.js";
 
@@ -70,7 +77,7 @@ export function createStorefrontClient(options: StorefrontClientOptions) {
       catalog.invokeRoute<StorefrontProductPage>({
         method: "GET",
         path: "/products",
-        params: { ...query },
+        params: productParams(query),
         options: request,
       }),
     product: (slug: string, request: StorefrontRequestOptions = {}) =>
@@ -104,7 +111,10 @@ export function createStorefrontClient(options: StorefrontClientOptions) {
       return result.data;
     },
     /** Regions under `parent` (omitted = the top level); `requiresRegion` = a quote needs one. */
-    deliveryRegions: (parent?: string, request: StorefrontRequestOptions = {}) =>
+    deliveryRegions: (
+      parent?: string,
+      request: StorefrontRequestOptions = {},
+    ) =>
       catalog.invokeRoute<{ requiresRegion: boolean; data: DeliveryRegion[] }>({
         method: "GET",
         path: "/delivery/regions",
@@ -123,7 +133,9 @@ export function createStorefrontClient(options: StorefrontClientOptions) {
           signal: request.signal,
           cache: "no-store",
           ...(request.shopperToken
-            ? { headerOptions: { [SHOPPER_TOKEN_HEADER]: request.shopperToken } }
+            ? {
+                headerOptions: { [SHOPPER_TOKEN_HEADER]: request.shopperToken },
+              }
             : {}),
         },
       }),
@@ -146,7 +158,11 @@ export function createStorefrontClient(options: StorefrontClientOptions) {
         },
       });
     },
-    myOrders: ({ shopperToken, page = 1, signal }: StorefrontRequestOptions & {
+    myOrders: ({
+      shopperToken,
+      page = 1,
+      signal,
+    }: StorefrontRequestOptions & {
       shopperToken: string;
       page?: number;
     }) => {
@@ -175,6 +191,59 @@ export function createStorefrontClient(options: StorefrontClientOptions) {
           headerOptions: { "x-order-access": access.accessToken },
         },
       }),
+    /** The rating and a page of what customers wrote, newest first; `after` is the last page's `next`. */
+    reviews: (
+      query: { limit?: number; after?: string } = {},
+      request: StorefrontRequestOptions = {},
+    ) =>
+      catalog.invokeRoute<StorefrontReviewPage>({
+        method: "GET",
+        path: "/reviews",
+        params: { ...query },
+        options: request,
+      }),
+    rating: (request: StorefrontRequestOptions = {}) =>
+      catalog.invokeRoute<StorefrontRating>({
+        method: "GET",
+        path: "/reviews/summary",
+        options: request,
+      }),
+    /** Whether this order or booking can be reviewed, and what was already written; for its status page. */
+    purchaseReview: (
+      purchase: StorefrontReviewInput["purchase"],
+      access: { accessToken: string; signal?: AbortSignal },
+    ) =>
+      catalog.invokeRoute<StorefrontPurchaseReview>({
+        method: "GET",
+        path: "/reviews/purchase",
+        params: { ...purchase },
+        options: {
+          signal: access.signal,
+          cache: "no-store",
+          headerOptions: { "x-order-access": access.accessToken },
+        },
+      }),
+    /** One review per completed order or booking, proven by the access token of its status page. */
+    submitReview: (
+      input: StorefrontReviewInput,
+      access: StorefrontReviewAccess,
+    ) => {
+      if (!access?.idempotencyKey?.trim())
+        throw new Error("idempotencyKey is required; preserve it for retries.");
+      return catalog.invokeRoute<StorefrontReview>({
+        method: "POST",
+        path: "/reviews",
+        data: input,
+        options: {
+          signal: access.signal,
+          cache: "no-store",
+          headerOptions: {
+            "Idempotency-Key": access.idempotencyKey,
+            "x-order-access": access.accessToken,
+          },
+        },
+      });
+    },
   };
 }
 

@@ -47,6 +47,12 @@ it("partitions equal merchant reads by tenant and session without putting bearer
   const qa = a.products.list({ page: 1, limit: 20 });
   const qb = b.products.list({ page: 1, limit: 20 });
   expect(qa.queryKey).not.toEqual(qb.queryKey);
+  const trees = [a, b, otherSession].map((q) =>
+    JSON.stringify(q.categories.tree().queryKey),
+  );
+  expect(new Set(trees).size).toBe(3);
+  expect(trees.join()).not.toContain("private-token");
+  expect(a.categories.tree().queryKey[0]).toBe(a.categories.keys.all[0]);
   expect(qa.queryKey).not.toEqual(
     otherSession.products.list({ page: 1, limit: 20 }).queryKey,
   );

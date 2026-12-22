@@ -1,11 +1,9 @@
 import { createEntityQueries } from "@classytic/arc-next/query-options";
+import { queryOptions } from "@tanstack/react-query";
 import type { MerchantClient } from "../merchant/client.js";
 import type {
   MerchantProduct,
   ProductInput,
-  MerchantCategory,
-  CategoryInput,
-  CategoryUpdate,
   MerchantCollection,
   CollectionInput,
   CollectionUpdate,
@@ -27,22 +25,29 @@ function entity(scope: string, resource: string) {
 
 /** Optional query factories; Arc Next owns identity partitions, abort signals and mutation invalidation. */
 export function createMerchantQueries(client: MerchantClient, scope: string) {
+  const products = createEntityQueries<
+    MerchantProduct,
+    ProductInput,
+    Partial<ProductInput>
+  >(client.products, entity(scope, "products"));
+  const category = entity(scope, "categories");
   return {
     promotions: createEntityQueries<
       MerchantPromotion,
       PromotionInput,
       PromotionInput
     >(client.promotions, entity(scope, "promotions")),
-    products: createEntityQueries<
-      MerchantProduct,
-      ProductInput,
-      Partial<ProductInput>
-    >(client.products, entity(scope, "products")),
-    categories: createEntityQueries<
-      MerchantCategory,
-      CategoryInput,
-      CategoryUpdate
-    >(client.categories, entity(scope, "categories")),
+    products,
+    categories: {
+      keys: { all: [category] },
+      tree: () =>
+        queryOptions({
+          // The counts are one store's own: keyed by the same identity as every other read of this client.
+          queryKey: [category, "tree", products.partition()],
+          queryFn: ({ signal }) => client.categories.tree({ signal }),
+          staleTime: 60_000,
+        }),
+    },
     collections: createEntityQueries<
       MerchantCollection,
       CollectionInput,
