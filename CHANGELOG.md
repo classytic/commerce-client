@@ -11,6 +11,8 @@
 - Merchant `bookings.report({ from, to })`: how full each person or place was, at which hours, and how bookings ended. Needs `@spinekit/reservation` with it. Additive.
 - `StorefrontShopInfo.selling` (`StorefrontClosed`): why a store takes no new online orders or bookings now, only showing its items or paused until a day; absent = it takes them. Needs `@spinekit/platform` with it. Additive.
 
+- `StorefrontOrder` carries `lines`, `confirmedAt`, `canceledAt` and, on a status read, `parcels` (sent, delivered, tracking): enough for a receipt. Types `StorefrontOrderLine`, `StorefrontParcel`. Needs `@spinekit/order` with it. Additive.
+
 ## 0.10.0 — 2026-12-22
 
 - `apiKeys.rotate(id, expiresInDays?)` sets how long the new secret lasts. Additive.

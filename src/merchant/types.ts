@@ -98,8 +98,13 @@ export interface MerchantReview {
   metadata?: { purchase?: { type: string; items: string[]; more: number } };
   response?: { body: string; respondedAt: string };
 }
-export interface MerchantOrder extends Omit<StorefrontOrder, "paymentState"> {
+export interface MerchantOrder extends Omit<StorefrontOrder, "paymentState" | "lines"> {
   _id: string;
+  /** Who placed it: the buyer, or the member who sold it at the counter. */
+  actorRef?: string;
+  actorKind?: string;
+  channel?: string;
+  customerId?: string;
   customerSnapshot?: { name: string; phone?: string; email?: string };
   shippingAddress?: ContactAddress;
   lines: Array<{
@@ -108,14 +113,16 @@ export interface MerchantOrder extends Omit<StorefrontOrder, "paymentState"> {
     snapshot: {
       name?: string;
       sku?: string;
+      variantLabel?: string;
       image?: string;
       metadata?: {
         customSizing?: import("../storefront/types.js").CustomSizingSnapshot;
       };
     };
+    unitPrice?: Money;
     lineTotal?: Money;
   }>;
-  paymentState?: { chargeStatus: string; totalCharged?: Money };
+  paymentState?: { chargeStatus: string; totalCharged?: Money; totalRefunded?: Money };
 }
 export type OrderCommand =
   | { action: "confirm" | "start_processing" | "ship" | "deliver" }

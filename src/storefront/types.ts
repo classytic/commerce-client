@@ -157,6 +157,25 @@ export interface GuestCheckoutInput {
   shippingAddress: Address & { region?: string };
 }
 
+export interface StorefrontOrderLine {
+  name: string;
+  variantLabel?: string;
+  image?: string;
+  productSlug?: string;
+  quantity: number;
+  unitPrice: Money;
+  lineTotal: Money;
+}
+
+export interface StorefrontParcel {
+  sentAt?: string;
+  deliveredAt?: string;
+  returnedAt?: string;
+  carrier?: string;
+  trackingNumber?: string;
+  trackingUrl?: string;
+}
+
 export interface StorefrontOrder {
   orderNumber: string;
   status: string;
@@ -185,6 +204,12 @@ export interface StorefrontOrder {
     grandTotal: Money;
     taxBasis?: "inclusive" | "exclusive";
   };
+  /** What was bought, as named and priced on the day. */
+  lines?: StorefrontOrderLine[];
+  confirmedAt?: string;
+  canceledAt?: string;
+  /** On a status read: each parcel's dates and tracking. */
+  parcels?: StorefrontParcel[];
   createdAt: string;
   updatedAt: string;
 }
