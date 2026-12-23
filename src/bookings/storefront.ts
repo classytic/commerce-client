@@ -76,6 +76,12 @@ export function createStorefrontBookings(api: BaseApi) {
           headerOptions: { "x-order-access": value.accessToken },
         },
       }),
+    /** Where the guest's own booking can move, at its own length: its present time counts as free. At most seven days at once. */
+    moveSlots: (value: BookingAccess, range: { from: string; to: string }, options: { signal?: AbortSignal } = {}) =>
+      api.request<BookingSlots>("GET", `${access(value)}/slots`, {
+        params: { ...range },
+        options: { ...options, cache: "no-store", headerOptions: { "x-order-access": value.accessToken } },
+      }),
     /** Cancel at the revision the guest's page showed (`booking.revision`); a booking changed since answers 409 `booking.changed`. */
     cancel: (
       value: BookingAccess,

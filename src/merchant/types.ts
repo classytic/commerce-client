@@ -59,6 +59,8 @@ export interface MerchantCategory {
   labels: { en: string; [language: string]: string };
   /** What the group is for. */
   sells: "product" | "service" | "any";
+  /** Its services must show a price: a price on request is refused. */
+  statesPrices?: true;
 }
 export interface MerchantCategoryTree extends MerchantCategory {
   children: MerchantCategoryTree[];

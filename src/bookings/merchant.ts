@@ -6,7 +6,12 @@ import {
 import type { ProductInput } from "../merchant/types.js";
 import type {
   Booked,
+  BookingCalendar,
+  BookingCalendarQuery,
+  BookingReport,
+  BookingReportQuery,
   BookingCancel,
+  BookingCheckOut,
   BookingCollect,
   BookingCollected,
   BookingDay,
@@ -15,10 +20,12 @@ import type {
   BookingReservation,
   BookingServices,
   BookingServicesQuery,
+  BookingSetPrice,
   BookingSlotGrid,
   BookingStatus,
   BookingSlotsQuery,
   BookingStaffAction,
+  PriceDisplay,
   StaffBooking,
 } from "@classytic/validation/booking";
 
@@ -29,7 +36,14 @@ export interface ServiceInput extends Omit<
   productType: "service";
   inventory: { stockTracked: false };
   shipping: { requiresShipping: false };
-  typeData: { durationMinutes: number; paymentMode: "pay_later" };
+  /** `priceDisplay` absent: the price is exact. `on_request` is stored with a zero price and no `compareAtPrice`. */
+  typeData: {
+    durationMinutes: number;
+    /** How many lengths one booking may take in a row; absent is one. */
+    maxConsecutive?: number;
+    paymentMode: "pay_later";
+    priceDisplay?: PriceDisplay;
+  };
 }
 export interface MerchantService extends ServiceInput {
   _id: string;
@@ -54,6 +68,8 @@ export interface BookableResourceInput {
   slotGridMinutes: number;
   timezone: string;
   operationalStatus: "active" | "inactive";
+  /** The store member this column is (their user id): recorded as who did its bookings. Empty unlinks. */
+  memberRef?: string;
 }
 export interface BookableResource extends BookableResourceInput {
   __v: number;
@@ -142,7 +158,7 @@ export function createMerchantBookingsClient(options: MerchantClientOptions) {
         id: string,
         action: BookingOperation,
         idempotencyKey: string,
-        body: BookingStaffAction,
+        body: BookingStaffAction | BookingCheckOut,
       ) =>
         bookings.invokeRoute<MerchantBooking>({
           method: "POST",
@@ -178,6 +194,29 @@ export function createMerchantBookingsClient(options: MerchantClientOptions) {
           method: "GET",
           path: "/day",
           params: { ...query },
+        }),
+      /** How many bookings each business day holds, and how many still need a price; at most 42 days. */
+      calendar: (query: BookingCalendarQuery) =>
+        bookings.invokeRoute<BookingCalendar>({
+          method: "GET",
+          path: "/calendar",
+          params: { ...query },
+        }),
+      /** How full each person or place was, at which hours, and how bookings ended; at most 92 days. */
+      report: (query: BookingReportQuery, { signal }: { signal?: AbortSignal } = {}) =>
+        bookings.invokeRoute<BookingReport>({
+          method: "GET",
+          path: "/report",
+          params: { ...query },
+          options: { signal },
+        }),
+      /** The final price of a booking, agreed with the customer; later moves keep it. */
+      setPrice: (id: string, body: BookingSetPrice, idempotencyKey: string) =>
+        bookings.invokeRoute<BookingReservation>({
+          method: "POST",
+          path: `/${resourceId(id)}/action`,
+          data: { action: "set_price", ...body },
+          options: commandKey(idempotencyKey),
         }),
       /** Book for a customer; a replay of `idempotencyKey` answers the same booking. */
       book: (body: StaffBooking, idempotencyKey: string) =>

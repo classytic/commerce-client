@@ -1,10 +1,16 @@
+import type { PriceDisplay } from "@classytic/validation/booking";
+
 export interface BookingService {
   id: string;
   slug: string;
   name: string;
   description: string;
   durationMinutes: number;
+  /** How many lengths one booking may take in a row (a pitch for 1 to 3 hours); absent is one. */
+  maxConsecutive?: number;
   price: { amount: number; currency: string };
+  /** `from`: `price` is the lowest; `on_request`: `price` is zero and is never shown. Absent: `price` is exact. */
+  priceDisplay?: Exclude<PriceDisplay, "exact">;
   payment:
     | { mode: "none" | "pay_later" | "full_payment" }
     | { mode: "deposit"; deposit: { amount: number; currency: string } };
@@ -34,6 +40,8 @@ export interface BookingSlotQuery {
   serviceId: string;
   from: string;
   to: string;
+  /** How many of the service's lengths in a row; each slot then ends that much later and `price` is for all of them. */
+  consecutive?: number;
 }
 export interface BookingSlots {
   service: BookingService;
@@ -52,8 +60,11 @@ export interface BookingSlots {
 }
 export interface BookingInput {
   serviceId: string;
-  resourceRef: string;
+  /** Who or what the guest picked; absent: anyone, and the server gives the first one free. */
+  resourceRef?: string;
   startsAt: string;
+  /** How many of the service's lengths in a row, as asked of `slots()`; absent is one. */
+  consecutive?: number;
   /** The chosen slot's `price.amount` from `slots()`; a different amount refuses (`booking.price_changed`). */
   expectedPriceMinor: number;
   customer: { name: string; phone: string; email?: string };
