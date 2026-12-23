@@ -9,6 +9,7 @@
 - Several lengths in a row (a pitch for 1 to 3 hours): `BookingService.maxConsecutive`, `consecutive` on the slot query and `BookingInput`, `ServiceInput.typeData.maxConsecutive`. A slot's `price` is for all of them. Additive.
 - Storefront `bookings.moveSlots(access, { from, to })`: where the guest's own booking can move, its present time counted as free. Use it instead of `slots()` for a move. Needs `@spinekit/reservation` with it. Additive.
 - Merchant `bookings.report({ from, to })`: how full each person or place was, at which hours, and how bookings ended. Needs `@spinekit/reservation` with it. Additive.
+- `StorefrontShopInfo.selling` (`StorefrontClosed`): why a store takes no new online orders or bookings now, only showing its items or paused until a day; absent = it takes them. Needs `@spinekit/platform` with it. Additive.
 
 ## 0.10.0 — 2026-12-22
 

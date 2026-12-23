@@ -132,7 +132,14 @@ export interface StorefrontShopInfo {
   address: string;
   about: string;
   socialLinks: Array<{ label: string; url: string }>;
+  /** Why this store takes no new online orders or bookings now; absent = it does. */
+  selling?: StorefrontClosed;
 }
+
+/** `reopensOn` is the business day (`YYYY-MM-DD`) a paused store opens by itself, absent when none is set. */
+export type StorefrontClosed =
+  | { state: "show_only" }
+  | { state: "paused"; reopensOn?: string };
 
 export interface GuestCheckoutInput {
   /** Code only; discount amounts are server-owned. */
