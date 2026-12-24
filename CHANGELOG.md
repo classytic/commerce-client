@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.11.0 — 2026-12-25
 
+- ⚠ Peer raised: `@classytic/repo-core` >=0.42.0. Consumers: meet the raised floor.
 - A service says how its price is told: `BookingService.priceDisplay` and `ServiceInput.typeData.priceDisplay` are `from`, `on_request` or absent (exact). A price on request arrives as zero: read `priceDisplay` before showing an amount. Needs `@classytic/validation` 0.8.0.
 - A guest may leave the choice of person to the shop: `BookingInput.resourceRef` is optional, and the answer's `anyResource` and `resourceName` say so and who it is. Needs `@spinekit/reservation` with it. Additive.
 - Merchant `bookings.calendar({ from, to })` (bookings per day and how many wait for a price) and `bookings.setPrice(id, body, key)`; `bookings.action` takes a check-out body naming who did the work. Additive.
